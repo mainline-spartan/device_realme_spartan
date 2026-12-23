@@ -61,8 +61,8 @@ cc_library_shared {
 cc_library_shared {
     name: "libion.spartan",
     stem: "libion",
-    // /vendor/lib64/libion.so is AOSP libion's path; the HAL service puts
-    // this directory on its library path (see its .rc).
+    // /vendor/lib64/libion.so is AOSP libion's path; the HAL service loads
+    // this one by path before anc.hal.so (see AncDevice.cpp).
     relative_install_path: "fingerprint",
     srcs: ["libion/ion.c"],
     shared_libs: ["liblog"],

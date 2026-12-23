@@ -25,6 +25,12 @@ namespace aidl::android::hardware::biometrics::fingerprint {
 namespace {
 
 constexpr char kLibrary[] = "anc.hal.so";
+/*
+ * anc.hal.so links against "libion.so". Loading ours by path first makes the
+ * linker reuse it by soname, instead of AOSP's /vendor/lib64/libion.so.
+ * (LD_LIBRARY_PATH is ignored when init starts the service in its own domain.)
+ */
+constexpr char kIon[] = "/vendor/lib64/fingerprint/libion.so";
 constexpr char kHbm[] = "/sys/kernel/oplus_display/hbm";
 const char* const kNetlinkEvent[] = {
         "/sys/devices/platform/fingerprint/netlink_event",
@@ -277,6 +283,10 @@ int closeDevice(hw_device_t*) {
 }
 
 bool loadLibrary() {
+    if (!dlopen(kIon, RTLD_NOW | RTLD_GLOBAL)) {
+        ALOGE("dlopen %s: %s", kIon, dlerror());
+        return false;
+    }
     void* h = dlopen(kLibrary, RTLD_NOW);
     if (!h) {
         ALOGE("dlopen %s: %s", kLibrary, dlerror());

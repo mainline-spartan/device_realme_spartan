@@ -6,5 +6,3 @@ service vendor.fingerprint-default /vendor/bin/hw/android.hardware.biometrics.fi
     shutdown critical
     # The library loads its TA through /dev/teepriv0, which needs SYS_ADMIN.
     capabilities SYS_ADMIN
-    # libion.so for anc.hal.so (dma-heap based), see Android.bp
-    setenv LD_LIBRARY_PATH /vendor/lib64/fingerprint
