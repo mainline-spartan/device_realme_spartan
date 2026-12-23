@@ -1,0 +1,4 @@
+# insmod of the q6voice and mhi_satellite modules (init.spartan.rc)
+allow vendor_init self:capability sys_module;
+allow vendor_init vendor_file:system module_load;
+allow vendor_init kernel:key search;

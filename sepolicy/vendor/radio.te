@@ -40,3 +40,10 @@ allow hal_radio_default vendor_rmx_modemmanager:unix_stream_socket connectto;
 
 # Direct QMI UIM over QRTR for ISIM/APDU/AKA
 allow hal_radio_default self:qipcrtr_socket create_socket_perms_no_ioctl;
+
+# ModemManager brings up QMAP links over rtnetlink
+allow vendor_rmx_modemmanager self:capability { net_admin net_raw };
+allow vendor_rmx_modemmanager self:netlink_route_socket { create_socket_perms_no_ioctl nlmsg_read nlmsg_write };
+allow vendor_rmx_modemmanager self:netlink_kobject_uevent_socket create_socket_perms_no_ioctl;
+allow vendor_rmx_modemmanager sysfs:dir r_dir_perms;
+r_dir_file(vendor_rmx_modemmanager, sysfs_net)

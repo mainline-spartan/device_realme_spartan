@@ -58,6 +58,20 @@ lunch lineage_spartan_mainline-cp2a-userdebug
 m
 ```
 
+## SELinux
+
+The ROM still boots permissive (`androidboot.selinux=permissive` in `BoardConfig.mk`), and
+denials are logged. After using everything once (calls, data, fingerprint, camera, sensors,
+audio, Bluetooth, Wi-Fi), collect them:
+
+```bash
+adb root
+adb shell dmesg | grep "avc: " > denials.txt
+adb logcat -b all -d | grep "avc: " >> denials.txt
+```
+
+Remove the permissive option only when no denial of a needed access is left.
+
 ## Before every repo sync: find local changes
 
 `repo sync` can drop uncommitted work. From the top of the checkout:

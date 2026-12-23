@@ -1,0 +1,4 @@
+# SDX55M images: the firmware loader follows /vendor/firmware/qcom/sdx55m to the
+# tmpfs at /dev/sdx55fw that init.spartan.sdx55.sh fills.
+allow kernel tmpfs:lnk_file r_file_perms;
+allow kernel tmpfs:system firmware_load;

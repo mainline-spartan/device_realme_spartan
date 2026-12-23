@@ -1,0 +1,6 @@
+# qsee-supplicant: listener registration on /dev/teepriv0 needs SYS_ADMIN
+allow tee self:capability sys_admin;
+allow tee dmabuf_system_heap_device:chr_file r_file_perms;
+
+# Factory calibration, copied once from persist to /data/vendor/qsee
+r_dir_file(tee, mnt_vendor_file)

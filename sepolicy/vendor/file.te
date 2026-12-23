@@ -1,0 +1,7 @@
+type vendor_rmx_sdx55_data_file, file_type, data_file_type;
+type vendor_rmx_hexagonrpcd_data_file, file_type, data_file_type;
+
+type vendor_sysfs_fingerprint, fs_type, sysfs_type;
+type vendor_sysfs_panel_hbm, fs_type, sysfs_type;
+type vendor_sysfs_sdx55, fs_type, sysfs_type;
+type vendor_sysfs_touch_gesture, fs_type, sysfs_type;

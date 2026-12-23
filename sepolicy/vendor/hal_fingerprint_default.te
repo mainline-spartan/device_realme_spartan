@@ -1,0 +1,18 @@
+# Sensor node, and the TA through the QSEECOM TEE driver (libQSEEComAPI)
+allow hal_fingerprint_default vendor_rmx_fingerprint_device:chr_file rw_file_perms;
+allow hal_fingerprint_default tee_device:chr_file rw_file_perms;
+# /dev/teepriv0 needs SYS_ADMIN
+allow hal_fingerprint_default self:capability sys_admin;
+
+# Buffers shared with the TA (libion.spartan)
+allow hal_fingerprint_default dmabuf_system_heap_device:chr_file r_file_perms;
+
+# TA image
+r_dir_file(hal_fingerprint_default, vendor_firmware_file)
+
+# Events between the sensor driver and anc.hal.so (raw netlink protocol 30)
+allow hal_fingerprint_default self:netlink_socket create_socket_perms_no_ioctl;
+
+allow hal_fingerprint_default vendor_sysfs_fingerprint:file rw_file_perms;
+allow hal_fingerprint_default vendor_sysfs_panel_hbm:file rw_file_perms;
+allow hal_fingerprint_default vendor_sysfs_touch_gesture:file rw_file_perms;

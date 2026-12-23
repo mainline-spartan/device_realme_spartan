@@ -39,8 +39,9 @@ on post-fs-data
     mkdir /data/vendor/hexagonrpcd/sdsp 0770 system system
     # (hexagonrpcd drops stale overlay state itself at start: temp.json, and a version
     # file without registry groups)
-    mkdir /mnt/vendor/sdx55fw 0700 root root
-    mount tmpfs tmpfs /mnt/vendor/sdx55fw mode=0700,uid=0,gid=0,size=16m
+    # (below /dev: the kernel, which loads the images, may not search /mnt/vendor)
+    mkdir /dev/sdx55fw 0700 root root
+    mount tmpfs tmpfs /dev/sdx55fw mode=0700,uid=0,gid=0,size=16m
     mkdir /data/vendor/sdx55 0700 root root
     exec_background u:r:vendor_start_remoteproc:s0 root root -- /vendor/bin/sh /vendor/bin/init.spartan.sdx55.sh
 

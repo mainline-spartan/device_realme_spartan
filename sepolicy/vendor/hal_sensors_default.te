@@ -1,0 +1,2 @@
+# UDFPS doze sensor (libsensors_udfps) polls the touchscreen's fod_state
+allow hal_sensors_default vendor_sysfs_touch_gesture:file r_file_perms;

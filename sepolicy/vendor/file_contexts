@@ -6,10 +6,24 @@
 /(vendor|system/vendor)/bin/hw/android\.hardware\.camera\.provider-service\.spartan u:object_r:hal_camera_default_exec:s0
 /(vendor|system/vendor)/bin/spartan-imsdcm u:object_r:vendor_rmx_imsdcm_exec:s0
 
-# Fingerprint (SELinux is permissive on this ROM; these give the services their domains)
+# Fingerprint
 /(vendor|system/vendor)/bin/hw/android\.hardware\.biometrics\.fingerprint-service\.spartan u:object_r:hal_fingerprint_default_exec:s0
 /(vendor|system/vendor)/bin/qsee-supplicant u:object_r:tee_exec:s0
 /data/vendor/qsee(/.*)?                     u:object_r:tee_data_file:s0
 /data/vendor/fingerprint(/.*)?              u:object_r:fingerprint_vendor_data_file:s0
 /dev/tee0                                   u:object_r:tee_device:s0
 /dev/teepriv0                               u:object_r:tee_device:s0
+/dev/jiiov_fp                               u:object_r:vendor_rmx_fingerprint_device:s0
+
+# Power HAL
+/(vendor|system/vendor)/bin/hw/android\.hardware\.power-service\.spartan u:object_r:hal_power_default_exec:s0
+
+# Sensor registry overlay (hexagonrpcd -O)
+/data/vendor/hexagonrpcd(/.*)?              u:object_r:vendor_rmx_hexagonrpcd_data_file:s0
+
+# SDX55M: state log, and the private inputs init.spartan.sdx55.sh reads
+/data/vendor/sdx55(/.*)?                    u:object_r:vendor_rmx_sdx55_data_file:s0
+/dev/block/by-name/mdm1m9kefs1              u:object_r:vendor_rmx_sdx55_block_device:s0
+/dev/block/by-name/mdm1m9kefs2              u:object_r:vendor_rmx_sdx55_block_device:s0
+/dev/block/by-name/mdm1oemnvbktmp           u:object_r:vendor_rmx_sdx55_block_device:s0
+/dev/block/by-name/mdmddr                   u:object_r:vendor_rmx_sdx55_block_device:s0

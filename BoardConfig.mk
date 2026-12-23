@@ -62,12 +62,12 @@ BOARD_KERNEL_CMDLINE := \
     clk_ignore_unused \
     pd_ignore_unused \
     loglevel=7 \
-    audit=0 \
+    audit=1 \
     panic=30 \
     reboot=warm \
     hw_protection=reboot
 
-# SELinux: device policy (rules for the context= mounts in fstab.spartan)
+# SELinux: device policy
 BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/vendor
 
 # Display

@@ -16,7 +16,10 @@
 #     and are never written back to the partitions.
 # Then it loads the two modules and logs every step to the kernel log (tag "sdx55:").
 
-FW=/mnt/vendor/sdx55fw
+# Vendor toybox first: this domain may not run the tools in /system/bin
+export PATH=/vendor/bin:$PATH
+
+FW=/dev/sdx55fw
 MOD=/vendor/lib/modules
 PCI=/sys/bus/pci/devices/0002:01:00.0
 STATE=/data/vendor/sdx55/state

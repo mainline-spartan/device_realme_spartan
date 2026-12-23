@@ -1,0 +1,32 @@
+# init runs both scripts as "exec u:r:vendor_start_remoteproc:s0 -- /vendor/bin/sh <script>"
+allow vendor_start_remoteproc vendor_shell_exec:file { entrypoint rx_file_perms };
+allow vendor_start_remoteproc vendor_toolbox_exec:file rx_file_perms;
+
+# init.mainline.qcom.start_remoteproc.sh
+allow vendor_start_remoteproc sysfs:dir r_dir_perms;
+allow vendor_start_remoteproc vendor_sysfs_remoteproc:dir r_dir_perms;
+allow vendor_start_remoteproc vendor_sysfs_remoteproc:{ file lnk_file } rw_file_perms;
+
+# init.spartan.sdx55.sh: firmware set in the tmpfs at /dev/sdx55fw
+allow vendor_start_remoteproc tmpfs:dir rw_dir_perms;
+allow vendor_start_remoteproc tmpfs:file create_file_perms;
+allow vendor_start_remoteproc tmpfs:lnk_file create_file_perms;
+r_dir_file(vendor_start_remoteproc, vendor_firmware_file)
+
+# Modem EFS, NV backup and DDR training: read only, never written back
+allow vendor_start_remoteproc block_device:dir search;
+allow vendor_start_remoteproc vendor_rmx_sdx55_block_device:blk_file r_file_perms;
+
+# State log
+allow vendor_start_remoteproc vendor_rmx_sdx55_data_file:dir create_dir_perms;
+allow vendor_start_remoteproc vendor_rmx_sdx55_data_file:file create_file_perms;
+
+# mhi_sahara and mhi_pci_generic
+allow vendor_start_remoteproc self:capability sys_module;
+allow vendor_start_remoteproc vendor_file:system module_load;
+allow vendor_start_remoteproc kernel:key search;
+
+# Link power, recovery state, and the final report (wwan ports, interfaces)
+allow vendor_start_remoteproc vendor_sysfs_sdx55:file rw_file_perms;
+allow vendor_start_remoteproc sysfs_net:dir r_dir_perms;
+allow vendor_start_remoteproc device:dir r_dir_perms;

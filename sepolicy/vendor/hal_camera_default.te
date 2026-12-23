@@ -1,0 +1,2 @@
+# GPU ISP (Vulkan)
+gpu_access(hal_camera_default)

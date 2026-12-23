@@ -1,0 +1,20 @@
+# Fingerprint sensor (jiiov-fp platform device)
+genfscon sysfs /devices/platform/fingerprint/netlink_event u:object_r:vendor_sysfs_fingerprint:s0
+
+# Panel high brightness mode, lights the finger for the optical sensor
+genfscon sysfs /kernel/oplus_display/hbm u:object_r:vendor_sysfs_panel_hbm:s0
+
+# Touchscreen gestures while the panel is off (i2c13)
+genfscon sysfs /devices/platform/soc@0/ac0000.geniqup/a94000.i2c/i2c-13/13-0038/double_tap_enable u:object_r:vendor_sysfs_touch_gesture:s0
+genfscon sysfs /devices/platform/soc@0/ac0000.geniqup/a94000.i2c/i2c-13/13-0038/fod_state u:object_r:vendor_sysfs_touch_gesture:s0
+genfscon sysfs /devices/platform/soc@0/ac0000.geniqup/a94000.i2c/i2c-13/13-0038/fod_wake_enable u:object_r:vendor_sysfs_touch_gesture:s0
+
+# SDX55M on PCIe: only the attributes init.spartan.sdx55.sh uses. The network
+# interfaces of the modem are below the same directory and keep their label.
+genfscon sysfs /devices/platform/soc@0/1c10000.pcie/pci0002:00/0002:00:00.0/0002:01:00.0/device u:object_r:vendor_sysfs_sdx55:s0
+genfscon sysfs /devices/platform/soc@0/1c10000.pcie/pci0002:00/0002:00:00.0/0002:01:00.0/mhi_last_error u:object_r:vendor_sysfs_sdx55:s0
+genfscon sysfs /devices/platform/soc@0/1c10000.pcie/pci0002:00/0002:00:00.0/0002:01:00.0/mhi_recovery_state u:object_r:vendor_sysfs_sdx55:s0
+genfscon sysfs /devices/platform/soc@0/1c10000.pcie/pci0002:00/0002:00:00.0/0002:01:00.0/power/control u:object_r:vendor_sysfs_sdx55:s0
+genfscon sysfs /devices/platform/soc@0/1c10000.pcie/pci0002:00/0002:00:00.0/0002:01:00.0/power/runtime_status u:object_r:vendor_sysfs_sdx55:s0
+genfscon sysfs /devices/platform/soc@0/1c10000.pcie/pci0002:00/0002:00:00.0/0002:01:00.0/vendor u:object_r:vendor_sysfs_sdx55:s0
+genfscon sysfs /module/mhi_pci_generic/parameters/recovery_mode u:object_r:vendor_sysfs_sdx55:s0

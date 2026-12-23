@@ -1,0 +1,2 @@
+# Double tap to wake
+allow hal_power_default vendor_sysfs_touch_gesture:file rw_file_perms;

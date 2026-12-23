@@ -15,7 +15,7 @@ install_symlink {
     name: "spartan_vendor_firmware_qcom_sdx55m_symlink",
     vendor: true,
     installed_location: "firmware/qcom/sdx55m",
-    symlink_target: "/mnt/vendor/sdx55fw",
+    symlink_target: "/dev/sdx55fw",
 }
 
 prebuilt_etc {
