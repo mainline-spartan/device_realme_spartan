@@ -51,7 +51,6 @@ BOARD_KERNEL_CMDLINE := \
     androidboot.fstab_suffix=spartan \
     $(MAINLINE_QCOM_SOC_ANDROIDBOOT_PARAMS) \
     $(MAINLINE_COMMON_ANDROIDBOOT_PARAMS) \
-    androidboot.selinux=permissive \
     androidboot.insecure_adb=1 \
     firmware_class.path=/vendor/firmware/ \
     log_buf_len=4M \

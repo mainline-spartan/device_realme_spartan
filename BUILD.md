@@ -60,17 +60,21 @@ m
 
 ## SELinux
 
-The ROM still boots permissive (`androidboot.selinux=permissive` in `BoardConfig.mk`), and
-denials are logged. After using everything once (calls, data, fingerprint, camera, sensors,
-audio, Bluetooth, Wi-Fi), collect them:
+The ROM boots enforcing, and denials are logged. Collect them after using everything once
+(calls, data, fingerprint, camera, sensors, audio, Bluetooth, Wi-Fi):
 
 ```bash
 adb root
+adb shell getenforce
 adb shell dmesg | grep "avc: " > denials.txt
 adb logcat -b all -d | grep "avc: " >> denials.txt
 ```
 
-Remove the permissive option only when no denial of a needed access is left.
+If a denial stops the phone from booting or breaks something, go back to permissive for
+debugging: add `androidboot.selinux=permissive \` to `BOARD_KERNEL_CMDLINE` in `BoardConfig.mk`,
+run `m bootimage` and flash only the new boot image. This works on userdebug and eng builds;
+a user build ignores the option. Do not set `TARGET_INITIAL_BRINGUP`: it turns permissive on
+as well.
 
 ## Before every repo sync: find local changes
 
