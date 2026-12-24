@@ -47,8 +47,9 @@ BOARD_RAMDISK_USE_LZ4 := true
 # (b12: 75-90 % of the UART busy from 20 to 60 s, every logging process
 # throttled). No console=tty0 either: it prints the kernel log on the panel until
 # the boot animation starts. Kernel messages still reach dmesg and pstore (ramoops).
-# No reboot=warm: it makes the kernel use PSCI SYSTEM_RESET2, which returns on this
-# firmware ("Reboot failed -- System halted"). The default is PSCI SYSTEM_RESET.
+# reboot=panic_warm: a normal restart switches everything off and on (PSCI SYSTEM_RESET), only a
+# restart after a crash is warm, so that the memory with the log of the crash (ramoops) survives.
+# The firmware refuses the warm PSCI reset (SYSTEM_RESET2); the kernel then restarts with PS_HOLD.
 BOARD_KERNEL_CMDLINE := \
     androidboot.hardware=spartan \
     androidboot.fstab_suffix=spartan \
@@ -65,7 +66,8 @@ BOARD_KERNEL_CMDLINE := \
     loglevel=7 \
     audit=1 \
     panic=30 \
-    hw_protection=reboot
+    hw_protection=reboot \
+    reboot=panic_warm
 
 # SELinux: device policy
 BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/vendor
