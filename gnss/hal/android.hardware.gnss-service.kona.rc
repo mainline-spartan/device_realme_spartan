@@ -1,0 +1,9 @@
+#
+# SPDX-FileCopyrightText: The LineageOS Project
+# SPDX-License-Identifier: Apache-2.0
+#
+
+service vendor.gnss-kona /vendor/bin/hw/android.hardware.gnss-service.kona
+    class hal
+    user gps
+    group gps system inet radio
