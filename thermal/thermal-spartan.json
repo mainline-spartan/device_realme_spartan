@@ -203,10 +203,10 @@
                 {
                     "Type": "Hot",
                     "Light": 46,
-                    "Moderate": 48,
-                    "Severe": 51,
-                    "Critical": 54,
-                    "Emergency": 57,
+                    "Moderate": 50,
+                    "Severe": 54,
+                    "Critical": 57,
+                    "Emergency": 60,
                     "Shutdown": 65
                 }
             ]
@@ -312,6 +312,11 @@
         {
             "Name": "devfreq-3d00000.gpu",
             "Type": "GPU"
+        },
+        {
+            "Name": "charger",
+            "Type": "BATTERY",
+            "Optional": true
         },
         {
             "Name": "ath11k_thermal",

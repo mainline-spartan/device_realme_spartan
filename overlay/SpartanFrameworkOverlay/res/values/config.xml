@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <resources>
+    <!-- Switch off at 60.0 C battery temperature (AOSP: 68.0). -->
+    <integer name="config_shutdownBatteryTemperature">600</integer>
+
     <!-- The touchscreen wakes the device on a double tap while the panel is off
          (Power HAL Mode::DOUBLE_TAP_TO_WAKE). -->
     <bool name="config_supportDoubleTapWake">true</bool>
