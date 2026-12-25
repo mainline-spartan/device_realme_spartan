@@ -111,6 +111,7 @@ $(foreach p, ODM PRODUCT SYSTEM SYSTEM_EXT VENDOR, \
 
 # Properties
 TARGET_VENDOR_PROP += $(DEVICE_PATH)/properties/vendor.prop
+TARGET_PRODUCT_PROP += $(DEVICE_PATH)/properties/product.prop
 
 # Recovery
 TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/init/fstab.spartan
