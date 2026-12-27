@@ -398,14 +398,16 @@ auto_retry:
         session_cancel(session);
         publish_state("stopping");
         close(server);
-        if(task.running)pthread_join(thread,NULL);
+        if(task.running){pthread_join(thread,NULL);task.running=false;}
     }else fputs("IMSDCM unavailable or already present\n",stderr);
     if(done>=0)close(done);
     bool cleaned=session_stop(session);
     if(!cleaned)cleaned=session_stop(session);
     if(!cleaned){puts("IMS cleanup unconfirmed");rc=1;}
     else if(attempted)puts("IMS bearer cleanup complete");
-    if(monitor.running)pthread_join(monitor.thread,NULL);
+    if(monitor.running){pthread_join(monitor.thread,NULL);monitor.running=false;}
+    atomic_store(&monitor.completed,false);
+    monitor.started=0;monitor.next=0;monitor.expires=0;
     session_free(session);session=NULL;
     if(auto_mode && session_permitted(clock_seconds())){
         publish_state(!cleaned?"uncertain":"restarting");
