@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <!-- USB tethering over CDC NCM (1) instead of the default RNDIS (0) -->
+    <integer translatable="false" name="config_tether_usb_functions">1</integer>
+    <string-array translatable="false" name="config_tether_usb_regexs">
+        <item>"usb\\d"</item>
+        <item>"ncm\\d"</item>
+    </string-array>
+    <string-array translatable="false" name="config_tether_ncm_regexs">
+        <item>"ncm\\d"</item>
+    </string-array>
+</resources>

@@ -146,6 +146,10 @@ PRODUCT_COPY_FILES += \
 # Scoped storage
 $(call inherit-product, $(SRC_TARGET_DIR)/product/emulated_storage.mk)
 
+# USB tethering over CDC NCM
+PRODUCT_PACKAGES += \
+    SpartanTetheringOverlay
+
 # FUSE passthrough: shared storage I/O goes straight to f2fs, not through MediaProvider
 PRODUCT_SYSTEM_PROPERTIES += \
     persist.sys.fuse.passthrough.enable=true
