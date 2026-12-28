@@ -22,9 +22,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#ifdef __ANDROID__
-#include <sys/system_properties.h>
-#endif
 #include <time.h>
 #include <unistd.h>
 
@@ -446,23 +443,13 @@ static QrtrNode *find_loc_node(QrtrBus *bus) {
     return NULL;
 }
 
-static gboolean is_airplane_mode_on(void) {
-#ifdef __ANDROID__
-    char val[PROP_VALUE_MAX] = {0};
-    if (__system_property_get("persist.radio.airplane_mode_on", val) > 0 && val[0] == '1')
-        return TRUE;
-#endif
-    return FALSE;
-}
-
 /*
- * Bring the external SDX55 modem to ONLINE mode via QMI DMS when no RIL has
- * done so yet. Without ONLINE mode (e.g. modem sitting in shutting-down / LPM),
- * QMI LOC accepts START but keeps ENGINE_STATE=OFF with zero SV/NMEA output.
- * Never call this when Airplane Mode is enabled or for background aiding
- * injections (time/pos/XTRA), or it would silently turn cellular RF back on.
+ * Report the operating mode of the modem, without changing it. Unless the modem
+ * is ONLINE, QMI LOC accepts START but keeps ENGINE_STATE=OFF with zero SV/NMEA
+ * output. ModemManager owns the power state on this device: switching to ONLINE
+ * from here would turn cellular RF back on in airplane mode.
  */
-static void ensure_modem_online(QmiDevice *dev, Wait *w) {
+static void report_modem_mode(QmiDevice *dev, Wait *w) {
     GError *error = NULL;
     qmi_device_allocate_client(dev, QMI_SERVICE_DMS, QMI_CID_NONE, 10, NULL, on_done, w);
     g_autoptr(QmiClient) dms = qmi_device_allocate_client_finish(dev, wait_result(w), &error);
@@ -479,21 +466,9 @@ static void ensure_modem_online(QmiDevice *dev, Wait *w) {
         QmiDmsOperatingMode mode = QMI_DMS_OPERATING_MODE_ONLINE;
         qmi_message_dms_get_operating_mode_output_get_mode(out, &mode, NULL);
         printf("info=dms_mode=%d\n", (int)mode);
+        if (mode != QMI_DMS_OPERATING_MODE_ONLINE)
+            printf("warning=modem is not online, expect no satellites\n");
         fflush(stdout);
-        if (mode != QMI_DMS_OPERATING_MODE_ONLINE) {
-            g_autoptr(QmiMessageDmsSetOperatingModeInput) sin =
-                    qmi_message_dms_set_operating_mode_input_new();
-            qmi_message_dms_set_operating_mode_input_set_mode(sin, QMI_DMS_OPERATING_MODE_ONLINE,
-                                                              NULL);
-            qmi_client_dms_set_operating_mode(QMI_CLIENT_DMS(dms), sin, 10, NULL, on_done, w);
-            g_autoptr(QmiMessageDmsSetOperatingModeOutput) sout =
-                    qmi_client_dms_set_operating_mode_finish(QMI_CLIENT_DMS(dms), wait_result(w),
-                                                             &error);
-            if (!sout || !qmi_message_dms_set_operating_mode_output_get_result(sout, &error)) {
-                printf("warning=dms set online: %s\n", error ? error->message : "unknown");
-                g_clear_error(&error);
-            }
-        }
     } else {
         printf("warning=dms get mode: %s\n", error ? error->message : "unknown");
         g_clear_error(&error);
@@ -961,8 +936,8 @@ int main(int argc, char **argv) {
     qmi_device_open(dev, QMI_DEVICE_OPEN_FLAGS_NONE, 15, NULL, on_done, &w);
     if (!qmi_device_open_finish(dev, wait_result(&w), &error)) fail("open device", error);
 
-    if (mode == MODE_TRACK && !is_airplane_mode_on())
-        ensure_modem_online(dev, &w);
+    if (mode == MODE_TRACK)
+        report_modem_mode(dev, &w);
 
     qmi_device_allocate_client(dev, QMI_SERVICE_LOC, QMI_CID_NONE, 10, NULL, on_done, &w);
     g_autoptr(QmiClient) loc = qmi_device_allocate_client_finish(dev, wait_result(&w), &error);

@@ -82,6 +82,16 @@ PRODUCT_PACKAGES += \
     fstab.spartan \
     fstab.spartan.ramdisk
 
+# GNSS: the location engine of the SDX55M over QMI LOC (gnss/). gps_debug.conf is read by the
+# framework and holds the XTRA (predicted orbits) servers.
+PRODUCT_PACKAGES += \
+    android.hardware.gnss-service.kona \
+    kona-gnss
+
+PRODUCT_COPY_FILES += \
+    $(DEVICE_PATH)/gnss/gps_debug.conf:$(TARGET_COPY_OUT_VENDOR)/etc/gps_debug.conf \
+    frameworks/native/data/etc/android.hardware.location.gps.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.location.gps.xml
+
 # HIDL
 PRODUCT_PACKAGES += \
     vndservicemanager

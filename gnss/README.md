@@ -7,4 +7,4 @@ via `libqmi-glib` and `libqrtr-glib`.
 ## Packaging
 
 Add `kona-gnss` and `android.hardware.gnss-service.kona` to `PRODUCT_PACKAGES`
-(with `hardware/mainline/qcom-experimental` in `PRODUCT_SOONG_NAMESPACES`).
+(this tree is already in `PRODUCT_SOONG_NAMESPACES`).
