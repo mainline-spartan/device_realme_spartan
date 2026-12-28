@@ -1,0 +1,3 @@
+# The Wi-Fi HAL publishes vendor.wlan.driver.version and vendor.wlan.firmware.version
+vendor_internal_prop(vendor_wlan_prop)
+set_prop(hal_wifi_default, vendor_wlan_prop)

@@ -123,3 +123,9 @@ BOARD_AVB_VBMETA_SYSTEM_KEY_PATH := external/avb/test/data/testkey_rsa4096.pem
 BOARD_AVB_VBMETA_SYSTEM_ALGORITHM := SHA256_RSA4096
 BOARD_AVB_VBMETA_SYSTEM_ROLLBACK_INDEX := $(PLATFORM_SECURITY_PATCH_TIMESTAMP)
 BOARD_AVB_VBMETA_SYSTEM_ROLLBACK_INDEX_LOCATION := 1
+
+# Wi-Fi: ath11k (QCA6390) through the nl80211 HAL library, libwifi-hal-desktop in
+# hardware/mainline/common. No AP_BRIDGED: the prebuilt kernel has no bridge driver.
+BOARD_WLAN_DEVICE := desktop
+WIFI_FEATURE_HOSTAPD_11AX := true
+WIFI_HAL_INTERFACE_COMBINATIONS := {{{STA}, 1}, {{AP}, 1}, {{P2P}, 1}}

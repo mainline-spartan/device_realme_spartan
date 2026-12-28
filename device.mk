@@ -275,3 +275,12 @@ PRODUCT_PACKAGES += \
     libsensors_udfps
 PRODUCT_VENDOR_PROPERTIES += \
     vendor.sensors.backends=libssc,iio,udfps
+
+# Wi-Fi: vendor HAL (see BoardConfig.mk) and the hotspot limits of the QCA6390
+PRODUCT_PACKAGES += \
+    android.hardware.wifi-service \
+    SpartanWifiOverlay
+
+PRODUCT_COPY_FILES += \
+    frameworks/native/data/etc/android.hardware.wifi.direct.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.wifi.direct.xml \
+    frameworks/native/data/etc/android.hardware.wifi.passpoint.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.wifi.passpoint.xml

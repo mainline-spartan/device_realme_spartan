@@ -11,3 +11,7 @@ vendor.hwc.drm.device=/dev/dri/card1
 # Android NETWORK_MODE_NR_LTE_GSM_WCDMA. Carrier, admin and user restrictions
 # and the modem's advertised combinations determine the effective radio mode.
 ro.telephony.default_network=26
+
+# Wi-Fi Direct: the P2P device of mac80211 drivers has no network interface of its own.
+# wpa_supplicant names it after wlan0; the framework default is p2p0.
+wifi.direct.interface=p2p-dev-wlan0

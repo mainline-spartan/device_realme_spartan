@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2022 The Linux Foundation
+     SPDX-License-Identifier: BSD-3-Clause
+-->
+<resources>
+    <bool translatable="false" name="config_wifi5ghzSupport">true</bool>
+    <bool translatable="false" name="config_wifiMultiStaRestrictedConcurrencyEnabled">false</bool>
+
+    <!-- Hotspot: bands and channels (no DFS channels) -->
+    <bool translatable="false" name="config_wifiSoftap24ghzSupported">true</bool>
+    <bool translatable="false" name="config_wifiSoftap5ghzSupported">true</bool>
+    <string translatable="false" name="config_wifiSoftap2gChannelList">1-11</string>
+    <string translatable="false" name="config_wifiSoftap5gChannelList">36,40,44,48,149,153,157,161,165</string>
+
+    <!-- Hotspot: automatic channel selection, WPA3, Wi-Fi 5 and Wi-Fi 6 -->
+    <bool translatable="false" name="config_wifi_softap_acs_supported">true</bool>
+    <bool translatable="false" name="config_wifi_softap_sae_supported">true</bool>
+    <bool translatable="false" name="config_wifi_softap_ieee80211ac_supported">true</bool>
+    <bool translatable="false" name="config_wifiSoftapIeee80211axSupported">true</bool>
+    <bool translatable="false" name="config_wifiSoftapHeSuBeamformeeSupported">true</bool>
+    <bool translatable="false" name="config_wifiSoftapHeSuBeamformerSupported">true</bool>
+    <bool translatable="false" name="config_wifiSoftapHeMuBeamformerSupported">false</bool>
+    <integer translatable="false" name="config_wifiHardwareSoftapMaxClientCount">32</integer>
+
+    <!-- No 2.4 + 5 GHz hotspot at once: it needs the kernel bridge driver, which is not shipped -->
+    <bool translatable="false" name="config_wifiBridgedSoftApSupported">false</bool>
+    <bool translatable="false" name="config_wifiStaWithBridgedSoftApConcurrencySupported">false</bool>
+
+    <!-- Local-only hotspot (Quick Share, Android Auto) on 5 GHz -->
+    <bool translatable="false" name="config_wifi_local_only_hotspot_5ghz">true</bool>
+
+    <bool translatable="false" name="config_wifiSoftApDynamicCountryCodeUpdateSupported">true</bool>
+    <bool translatable="false" name="config_wifiStaDynamicCountryCodeUpdateSupported">true</bool>
+
+    <!-- MAC address randomization -->
+    <bool translatable="false" name="config_wifi_ap_mac_randomization_supported">true</bool>
+    <bool translatable="false" name="config_wifi_connected_mac_randomization_supported">true</bool>
+    <bool translatable="false" name="config_wifi_p2p_mac_randomization_supported">true</bool>
+
+    <string translatable="false" name="wifi_tether_configure_ssid_default">realme GT Neo 3T</string>
+</resources>

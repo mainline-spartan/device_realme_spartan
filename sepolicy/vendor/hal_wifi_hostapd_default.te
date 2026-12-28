@@ -1,0 +1,4 @@
+# hostapd looks up its interface in /sys/class/net
+allow hal_wifi_hostapd_default sysfs:lnk_file read;
+allow hal_wifi_hostapd_default sysfs_net:dir r_dir_perms;
+allow hal_wifi_hostapd_default sysfs_net:lnk_file read;
