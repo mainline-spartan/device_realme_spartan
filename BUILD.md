@@ -39,13 +39,19 @@ The hardware video HAL, external/v4l2_codec2, needs fixes for the video codec of
 (venus): eight patches by zenzer0s (github.com/mainline-kona) and one of ours, which lets it
 find the codec behind the 14 video nodes of the camera driver.
 
-Apply both after every sync, until the ROM carries them:
+The display composer, external/drm_hwcomposer-upstream, gets one patch by Nicholas Lim, not in
+lineage-24.0 yet: without it, video and the interface on top of it cannot share the display
+planes, and the GPU has to combine them.
+
+Apply all of them after every sync, until the ROM carries them:
 
 ```bash
 git -C packages/modules/Connectivity am \
   "$PWD"/device/realme/spartan_mainline/patches/packages/modules/Connectivity/*.patch
 git -C external/v4l2_codec2 am \
   "$PWD"/device/realme/spartan_mainline/patches/external/v4l2_codec2/*.patch
+git -C external/drm_hwcomposer-upstream am \
+  "$PWD"/device/realme/spartan_mainline/patches/external/drm_hwcomposer-upstream/*.patch
 ```
 
 These are the only changes the device needs outside its own and forked repositories.
@@ -75,6 +81,8 @@ git -C packages/modules/Connectivity am \
   "$PWD"/device/realme/spartan_mainline/patches/packages/modules/Connectivity/*.patch
 git -C external/v4l2_codec2 am \
   "$PWD"/device/realme/spartan_mainline/patches/external/v4l2_codec2/*.patch
+git -C external/drm_hwcomposer-upstream am \
+  "$PWD"/device/realme/spartan_mainline/patches/external/drm_hwcomposer-upstream/*.patch
 ```
 
 Build:
