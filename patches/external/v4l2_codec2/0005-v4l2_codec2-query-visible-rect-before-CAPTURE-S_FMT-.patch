@@ -1,0 +1,55 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: zenzer0s <praveenzalaki200@gmail.com>
+Date: Fri, 27 Nov 2026 15:43:19 +0000
+Subject: [PATCH] v4l2_codec2: query visible rect before CAPTURE S_FMT in
+ startOutputQueue
+
+Some V4L2 stateful decoder drivers (notably qcom-venus on mainline
+kernels) overwrite inst->crop with the macroblock-aligned coded size
+when VIDIOC_S_FMT(CAPTURE) is called during resolution change handling.
+Because startOutputQueue() called setupOutputFormat() before
+getVisibleRect(), V4L2_SEL_TGT_COMPOSE returned the padded coded size
+(e.g. 1280x736 instead of 1268x720 or 1920x1088 instead of 1920x1080),
+causing SurfaceFlinger to display green zero-filled YUV padding bars at
+the bottom/right edge of videos.
+
+Query getVisibleRect(codedSize) before setupOutputFormat(), and keep
+that pre-S_FMT visible rectangle if the post-S_FMT selection falls back
+to the full aligned coded size while the pre-S_FMT crop is valid and
+within mCodedSize.
+
+Change-Id: Id9b895199c34b44be08180f248346b1cb099c64e
+---
+ v4l2/V4L2Decoder.cpp | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/v4l2/V4L2Decoder.cpp b/v4l2/V4L2Decoder.cpp
+index 4730ccf..2cfec41 100644
+--- a/v4l2/V4L2Decoder.cpp
++++ b/v4l2/V4L2Decoder.cpp
+@@ -322,6 +322,10 @@ bool V4L2Decoder::startOutputQueue(size_t minOutputBuffersCount, enum v4l2_memor
+     }
+ 
+     const ui::Size codedSize(format->fmt.pix_mp.width, format->fmt.pix_mp.height);
++    // Query compose/visible rect before VIDIOC_S_FMT(CAPTURE), since some
++    // drivers (e.g. qcom-venus) reset inst->crop to coded size on CAPTURE S_FMT
++    // after V4L2_EVENT_SOURCE_CHANGE.
++    const Rect preSetFmtVisibleRect = getVisibleRect(codedSize);
+     if (!setupOutputFormat(codedSize, format->fmt.pix_mp.pixelformat)) {
+         return false;
+     }
+@@ -332,6 +336,11 @@ bool V4L2Decoder::startOutputQueue(size_t minOutputBuffersCount, enum v4l2_memor
+     }
+     mCodedSize.set(adjustedFormat->fmt.pix_mp.width, adjustedFormat->fmt.pix_mp.height);
+     mVisibleRect = getVisibleRect(mCodedSize);
++    if (mVisibleRect == Rect(mCodedSize.width, mCodedSize.height) &&
++        !preSetFmtVisibleRect.isEmpty() &&
++        contains(Rect(mCodedSize.width, mCodedSize.height), preSetFmtVisibleRect)) {
++        mVisibleRect = preSetFmtVisibleRect;
++    }
+ 
+     ALOGI("Need %zu output buffers. coded size: %s, visible rect: %s", *numOutputBuffers,
+           toString(mCodedSize).c_str(), toString(mVisibleRect).c_str());
+-- 
+2.56.1.windows.2
+

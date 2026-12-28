@@ -1,0 +1,122 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: zenzer0s <praveenzalaki200@gmail.com>
+Date: Fri, 27 Nov 2026 10:14:08 +0000
+Subject: [PATCH] v4l2_codec2: sync DMABUFs via DMA_BUF_IOCTL_SYNC for
+ non-coherent V4L2 devices
+
+Android's C2DmaBufAllocator allocates linear bitstream buffers from cached
+/dev/dma_heap/system without issuing DMA_BUF_IOCTL_SYNC, and videobuf2
+intentionally skips cache maintenance on reused V4L2_MEMORY_DMABUF slots.
+On non-cache-coherent V4L2 hardware such as SM8250 qcom-venus, dirty CPU
+cache lines are never flushed to DRAM before hardware DMA reads the input
+bitstream (causing green bands and macroblock smearing during decode) or
+invalidated before CPU reads encoded output.
+
+Issue DMA_BUF_IOCTL_SYNC on:
+- V4L2Decoder input bitstream buffers before QBUF (END|WRITE)
+- V4L2Encoder input frame planes before QBUF (END|WRITE)
+- V4L2Encoder output bitstream buffers before QBUF (END|READ) and after
+  DQBUF (START|READ)
+
+Change-Id: I684f7c89debadcebcf79bdbc9ed60350ab21bfd5
+---
+ v4l2/V4L2Decoder.cpp | 12 +++++++++++-
+ v4l2/V4L2Encoder.cpp | 27 ++++++++++++++++++++++++++-
+ 2 files changed, 37 insertions(+), 2 deletions(-)
+
+diff --git a/v4l2/V4L2Decoder.cpp b/v4l2/V4L2Decoder.cpp
+index ff08d7f..58a7194 100644
+--- a/v4l2/V4L2Decoder.cpp
++++ b/v4l2/V4L2Decoder.cpp
+@@ -8,7 +8,9 @@
+ 
+ #include <v4l2_codec2/v4l2/V4L2Decoder.h>
+ 
++#include <linux/dma-buf.h>
+ #include <stdint.h>
++#include <sys/ioctl.h>
+ 
+ #include <algorithm>
+ #include <vector>
+@@ -541,8 +543,16 @@ void V4L2Decoder::pumpDecodeRequest() {
+               request.buffer->offset);
+         inputBuffer->setPlaneDataOffset(0, request.buffer->offset);
+         inputBuffer->setPlaneBytesUsed(0, request.buffer->offset + request.buffer->size);
++        const int inputFd = request.buffer->dmabuf.handle()->data[0];
++        // Flush CPU cache for non-coherent V4L2 devices (e.g. qcom-venus) since
++        // C2DmaBufAllocator allocates cached system-heap buffers without
++        // issuing DMA_BUF_IOCTL_SYNC and vb2 skips cache sync on reused DMABUFs.
++        struct dma_buf_sync sync = {.flags = DMA_BUF_SYNC_END | DMA_BUF_SYNC_WRITE};
++        if (ioctl(inputFd, DMA_BUF_IOCTL_SYNC, &sync) != 0) {
++            ALOGW("DMA_BUF_IOCTL_SYNC failed for input fd=%d: %d", inputFd, errno);
++        }
+         std::vector<int> fds;
+-        fds.push_back(std::move(request.buffer->dmabuf.handle()->data[0]));
++        fds.push_back(inputFd);
+         if (!std::move(*inputBuffer).queueDMABuf(fds)) {
+             ALOGE("%s(): Failed to QBUF to input queue, bitstreamId=%d", __func__, bitstreamId);
+             onError();
+diff --git a/v4l2/V4L2Encoder.cpp b/v4l2/V4L2Encoder.cpp
+index 730827c..a9f4b24 100644
+--- a/v4l2/V4L2Encoder.cpp
++++ b/v4l2/V4L2Encoder.cpp
+@@ -7,7 +7,10 @@
+ 
+ #include <v4l2_codec2/v4l2/V4L2Encoder.h>
+ 
++#include <errno.h>
++#include <linux/dma-buf.h>
+ #include <stdint.h>
++#include <sys/ioctl.h>
+ #include <optional>
+ #include <vector>
+ 
+@@ -803,6 +806,14 @@ bool V4L2Encoder::enqueueInputBuffer(std::unique_ptr<InputFrame> frame) {
+         fds.resize(1);
+     }
+ 
++    // Flush CPU cache on input planes for non-coherent V4L2 devices (e.g. qcom-venus).
++    struct dma_buf_sync inputSync = {.flags = DMA_BUF_SYNC_END | DMA_BUF_SYNC_WRITE};
++    for (int fd : fds) {
++        if (fd >= 0 && ioctl(fd, DMA_BUF_IOCTL_SYNC, &inputSync) != 0) {
++            ALOGW("DMA_BUF_IOCTL_SYNC failed for input fd=%d: %d", fd, errno);
++        }
++    }
++
+     if (!std::move(*buffer).queueDMABuf(fds)) {
+         ALOGE("Failed to queue input buffer using QueueDMABuf");
+         onError();
+@@ -841,8 +852,15 @@ bool V4L2Encoder::enqueueOutputBuffer() {
+ 
+     size_t bufferId = buffer->bufferId();
+ 
++    const int outputFd = bitstreamBuffer->dmabuf->handle()->data[0];
++    // End CPU access on output bitstream before device DMA write on non-coherent devices.
++    struct dma_buf_sync outputSync = {.flags = DMA_BUF_SYNC_END | DMA_BUF_SYNC_READ};
++    if (outputFd >= 0 && ioctl(outputFd, DMA_BUF_IOCTL_SYNC, &outputSync) != 0) {
++        ALOGW("DMA_BUF_IOCTL_SYNC failed for output fd=%d: %d", outputFd, errno);
++    }
++
+     std::vector<int> fds;
+-    fds.push_back(bitstreamBuffer->dmabuf->handle()->data[0]);
++    fds.push_back(outputFd);
+     if (!std::move(*buffer).queueDMABuf(fds)) {
+         ALOGE("Failed to queue output buffer using QueueDMABuf");
+         onError();
+@@ -940,6 +958,13 @@ bool V4L2Encoder::dequeueOutputBuffer() {
+     std::unique_ptr<BitstreamBuffer> bitstreamBuffer =
+             std::move(mOutputBuffers[buffer->bufferId()]);
+     if (encodedDataSize > 0) {
++        // Invalidate CPU cache on output bitstream for non-coherent V4L2 devices
++        // (e.g. qcom-venus) before CPU reads or hands it to the client.
++        const int outputFd = bitstreamBuffer->dmabuf->handle()->data[0];
++        struct dma_buf_sync outputSync = {.flags = DMA_BUF_SYNC_START | DMA_BUF_SYNC_READ};
++        if (outputFd >= 0 && ioctl(outputFd, DMA_BUF_IOCTL_SYNC, &outputSync) != 0) {
++            ALOGW("DMA_BUF_IOCTL_SYNC failed for output fd=%d: %d", outputFd, errno);
++        }
+         if (!mInjectParamsBeforeIDR) {
+             // No need to inject SPS or PPS before IDR frames, we can just return the buffer as-is.
+             mOutputBufferDoneCb.Run(encodedDataSize, timestamp.InMicroseconds(),
+-- 
+2.56.1.windows.2
+

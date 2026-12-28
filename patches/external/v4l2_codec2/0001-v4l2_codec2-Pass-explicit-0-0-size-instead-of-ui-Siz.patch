@@ -1,0 +1,67 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: zenzer0s <praveenzalaki200@gmail.com>
+Date: Thu, 26 Nov 2026 19:35:52 +0000
+Subject: [PATCH] v4l2_codec2: Pass explicit (0, 0) size instead of ui::Size()
+ (-1, -1)
+
+android::ui::Size() default-initializes width and height to -1. Passing
+ui::Size() to V4L2Queue::setFormat() in V4L2Decoder::setupInputFormat()
+copied -1 into uint32_t v4l2_pix_format_mplane.{width,height}
+(0xFFFFFFFF), which qcom-venus clamped to 8192x8192 and rejected at
+VIDIOC_STREAMON with 'HW can't support this load' (-EINVAL), breaking
+all hardware video decoding.
+
+Pass ui::Size(0, 0) explicitly in setupInputFormat(), validate
+minResolution.isValid() in setupMinimalOutputFormat(), and clamp
+negative dimensions to 0 in buildV4L2Format().
+
+Change-Id: Ibb9e00b0164e16aa779276e5f52529786ce65d9c
+---
+ v4l2/V4L2Decoder.cpp | 8 +++++---
+ v4l2/V4L2Device.cpp  | 4 ++--
+ 2 files changed, 7 insertions(+), 5 deletions(-)
+
+diff --git a/v4l2/V4L2Decoder.cpp b/v4l2/V4L2Decoder.cpp
+index 52b63b1..1b891ac 100644
+--- a/v4l2/V4L2Decoder.cpp
++++ b/v4l2/V4L2Decoder.cpp
+@@ -201,8 +201,10 @@ bool V4L2Decoder::setupInputFormat(const uint32_t inputPixelFormat, const size_t
+         return false;
+     }
+ 
+-    // Setup the input format.
+-    auto format = mInputQueue->setFormat(inputPixelFormat, ui::Size(), inputBufferSize, 0);
++    // Setup the input format. Pass (0, 0) explicitly because android::ui::Size()
++    // defaults to (-1, -1), which wraps to UINT32_MAX in v4l2_pix_format_mplane
++    // and clamps to max resolution (e.g. 8192x8192) in qcom-venus.
++    auto format = mInputQueue->setFormat(inputPixelFormat, ui::Size(0, 0), inputBufferSize, 0);
+     if (!format) {
+         ALOGE("Failed to call IOCTL to set input format.");
+         return false;
+@@ -275,7 +277,7 @@ bool V4L2Decoder::setupMinimalOutputFormat() {
+         }
+ 
+         mDevice->getSupportedResolution(pixfmt, &minResolution, &maxResolution);
+-        if (minResolution.isEmpty()) {
++        if (!minResolution.isValid() || minResolution.isEmpty()) {
+             minResolution.set(128, 128);
+         }
+ 
+diff --git a/v4l2/V4L2Device.cpp b/v4l2/V4L2Device.cpp
+index f8df182..2a7e2ff 100644
+--- a/v4l2/V4L2Device.cpp
++++ b/v4l2/V4L2Device.cpp
+@@ -74,8 +74,8 @@ struct v4l2_format buildV4L2Format(const enum v4l2_buf_type type, uint32_t fourc
+     memset(&format, 0, sizeof(format));
+     format.type = type;
+     format.fmt.pix_mp.pixelformat = fourcc;
+-    format.fmt.pix_mp.width = size.width;
+-    format.fmt.pix_mp.height = size.height;
++    format.fmt.pix_mp.width = size.width > 0 ? size.width : 0;
++    format.fmt.pix_mp.height = size.height > 0 ? size.height : 0;
+     format.fmt.pix_mp.num_planes = V4L2Device::getNumPlanesOfV4L2PixFmt(fourcc);
+     format.fmt.pix_mp.plane_fmt[0].sizeimage = buffer_size;
+ 
+-- 
+2.56.1.windows.2
+

@@ -1,0 +1,61 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: zenzer0s <praveenzalaki200@gmail.com>
+Date: Sat, 28 Nov 2026 07:59:55 +0000
+Subject: [PATCH] v4l2_codec2: do not shrink encoder CAPTURE buffer below
+ REQBUFS plane size
+
+After configureOutputFormat() negotiates a 2 MB CAPTURE buffer on
+qcom-venus (inst->output_buf_size = 2097152), configureInputFormat()
+queries G_FMT(CAPTURE). Mainline venus venc_g_fmt() recomputes the
+minimum framesz (e.g. 1382400 for 720p), shrinking mOutputBufferSize,
+while venc_queue_setup() keeps max(framesz, output_buf_size) = 2097152.
+vb2_dc_attach_dmabuf() then rejects the smaller DMA-BUF with -EFAULT
+("failed to attach dmabuf").
+
+Keep the larger of mOutputBufferSize and G_FMT sizeimage in
+configureInputFormat(), and allocate at least buffer->getPlaneSize(0)
+in enqueueOutputBuffer().
+
+Change-Id: I555ff1a825555cef50a80a0af58ed285c64d3c09
+---
+ v4l2/V4L2Encoder.cpp | 9 +++++++--
+ 1 file changed, 7 insertions(+), 2 deletions(-)
+
+diff --git a/v4l2/V4L2Encoder.cpp b/v4l2/V4L2Encoder.cpp
+index a9f4b24..97d9fa7 100644
+--- a/v4l2/V4L2Encoder.cpp
++++ b/v4l2/V4L2Encoder.cpp
+@@ -7,6 +7,7 @@
+ 
+ #include <v4l2_codec2/v4l2/V4L2Encoder.h>
+ 
++#include <algorithm>
+ #include <errno.h>
+ #include <linux/dma-buf.h>
+ #include <stdint.h>
+@@ -517,7 +518,9 @@ bool V4L2Encoder::configureInputFormat(VideoPixelFormat inputFormat, uint32_t st
+         return false;
+     }
+     uint32_t AdjustedOutputBufferSize = outputFormat.first->fmt.pix_mp.plane_fmt[0].sizeimage;
+-    if (mOutputBufferSize != AdjustedOutputBufferSize) {
++    // Never shrink mOutputBufferSize below the previously negotiated size: qcom-venus
++    // G_FMT(CAPTURE) recomputes minimum framesz while REQBUFS keeps max(framesz, S_FMT sizeimage).
++    if (AdjustedOutputBufferSize > mOutputBufferSize) {
+         mOutputBufferSize = AdjustedOutputBufferSize;
+         ALOGV("Output buffer size adjusted to: %u", mOutputBufferSize);
+     }
+@@ -842,8 +845,10 @@ bool V4L2Encoder::enqueueOutputBuffer() {
+         return false;
+     }
+ 
++    const uint32_t outputBufferSize =
++            std::max<uint32_t>(mOutputBufferSize, static_cast<uint32_t>(buffer->getPlaneSize(0)));
+     std::unique_ptr<BitstreamBuffer> bitstreamBuffer;
+-    mFetchOutputBufferCb.Run(mOutputBufferSize, &bitstreamBuffer);
++    mFetchOutputBufferCb.Run(outputBufferSize, &bitstreamBuffer);
+     if (!bitstreamBuffer) {
+         ALOGE("Failed to fetch output block");
+         onError();
+-- 
+2.56.1.windows.2
+

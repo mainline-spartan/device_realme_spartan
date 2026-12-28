@@ -31,6 +31,11 @@ TARGET_THERMAL_HAL := linaro-libpm
 # Power HAL: AOSP's example plus double tap to wake (power/)
 TARGET_POWER_HAL := spartan
 
+# Hardware video codecs: venus through the V4L2 Codec2 HAL (external/v4l2_codec2, with the patches
+# in patches/), with our own codec list and properties (see Media)
+TARGET_MEDIA_C2_HAL := v4l2_codec2
+TARGET_V4L2_CODEC2_USE_EXAMPLE_CONFIGURATION := false
+
 # Inherit from mainline/qcom-common
 $(call inherit-product, device/mainline/qcom-common/mainline_qcom-common.mk)
 
@@ -110,6 +115,22 @@ PRODUCT_PACKAGES += \
 
 # Kernel (prebuilt, see BoardConfig.mk)
 PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS := false
+
+# Media: venus decodes H.264, HEVC, VP8 and VP9 and encodes H.264 and HEVC. The concurrent
+# instances are the ones in media_codecs_c2.xml.
+PRODUCT_COPY_FILES += \
+    $(DEVICE_PATH)/media/media_codecs_c2.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_c2.xml
+
+PRODUCT_VENDOR_PROPERTIES += \
+    ro.vendor.v4l2_codec2.decoder.supported.h264=true \
+    ro.vendor.v4l2_codec2.decoder.supported.hevc=true \
+    ro.vendor.v4l2_codec2.decoder.supported.vp8=true \
+    ro.vendor.v4l2_codec2.decoder.supported.vp9=true \
+    ro.vendor.v4l2_codec2.encoder.supported.h264=true \
+    ro.vendor.v4l2_codec2.encoder.supported.hevc=true \
+    ro.vendor.v4l2_codec2.decode_concurrent_instances=8 \
+    ro.vendor.v4l2_codec2.encode_concurrent_instances=8 \
+    debug.stagefright.c2-poolmask=0x1f50000
 
 # memfd instead of ashmem (kernel has the memfd ashmem shim)
 PRODUCT_PACKAGES += \

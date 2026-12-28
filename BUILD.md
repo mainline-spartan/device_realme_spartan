@@ -28,19 +28,27 @@ Every other repository is plain LineageOS. Fixes that are useful to everyone sho
 upstream (LineageOS Gerrit, the cafebabe GitHub org); once merged, point the manifest back
 at upstream and drop the fork.
 
-## Required platform patch
+## Required platform patches
 
 On kernels from 7.2 on, ClatCoordinator in packages/modules/Connectivity aborts
 system_server (a crash loop) when a BPF pin has a different SELinux context. LineageOS
 change 494663 by Yumi Yukimura (review.lineageos.org, not merged in lineage-24.0 yet)
-logs the mismatch instead. Apply it after every sync until the ROM carries it:
+logs the mismatch instead.
+
+The hardware video HAL, external/v4l2_codec2, needs fixes for the video codec of this SoC
+(venus): eight patches by zenzer0s (github.com/mainline-kona) and one of ours, which lets it
+find the codec behind the 14 video nodes of the camera driver.
+
+Apply both after every sync, until the ROM carries them:
 
 ```bash
 git -C packages/modules/Connectivity am \
   "$PWD"/device/realme/spartan_mainline/patches/packages/modules/Connectivity/*.patch
+git -C external/v4l2_codec2 am \
+  "$PWD"/device/realme/spartan_mainline/patches/external/v4l2_codec2/*.patch
 ```
 
-This is the only change the device needs outside its own and forked repositories.
+These are the only changes the device needs outside its own and forked repositories.
 
 ## Build
 
@@ -60,11 +68,13 @@ curl -fL -o .repo/local_manifests/spartan_mainline.xml \
 repo sync -c -j8 --no-tags
 ```
 
-After every sync, apply the platform patch (see above):
+After every sync, apply the platform patches (see above):
 
 ```bash
 git -C packages/modules/Connectivity am \
   "$PWD"/device/realme/spartan_mainline/patches/packages/modules/Connectivity/*.patch
+git -C external/v4l2_codec2 am \
+  "$PWD"/device/realme/spartan_mainline/patches/external/v4l2_codec2/*.patch
 ```
 
 Build:
@@ -79,7 +89,7 @@ mka bacon
 LineageOS changes it. Results in `out/target/product/spartan_mainline/`: `lineage-24.0-*.zip`,
 `boot.img`, `recovery.img`, `dtbo.img` and `vbmeta.img`.
 
-Later builds: check for local changes (below), `repo sync`, apply the patch, build again.
+Later builds: check for local changes (below), `repo sync`, apply the patches, build again.
 
 ## Install
 

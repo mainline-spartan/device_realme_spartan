@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: provasish <iambumba3@gmail.com>
+Date: Mon, 28 Dec 2026 20:12:53 +0530
+Subject: [PATCH] v4l2_codec2: Look for codecs in the first 64 video nodes
+
+The scan stopped at /dev/video9. On a realme GT Neo 3T the camera driver
+(qcom-camss) registers 14 video nodes, and when it probes before the video
+codec (qcom-venus) the codec nodes are /dev/video14 and up: the HAL then
+finds no codec. A node that does not exist only costs a failed open.
+---
+ v4l2/V4L2Device.cpp | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/v4l2/V4L2Device.cpp b/v4l2/V4L2Device.cpp
+index 22cce34..457c6f1 100644
+--- a/v4l2/V4L2Device.cpp
++++ b/v4l2/V4L2Device.cpp
+@@ -2579,7 +2579,8 @@ const V4L2Device::DeviceInfos& V4L2Device::getDeviceInfosForType(V4L2Device::Typ
+     }
+ 
+     DeviceInfos deviceInfos;
+-    for (int i = 0; i < 10; ++i) {
++    // Not only the first ten: the nodes of a camera driver can come before the codec.
++    for (int i = 0; i < 64; ++i) {
+         std::string path = base::StringPrintf("%s%d", kVideoDevicePattern, i);
+ 
+         scoped_refptr<V4L2Device> device = V4L2Device::create();
+-- 
+2.56.1.windows.2
+

@@ -1,0 +1,224 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: zenzer0s <praveenzalaki200@gmail.com>
+Date: Fri, 27 Nov 2026 10:51:29 +0000
+Subject: [PATCH] v4l2_codec2: fix dynamic setOutputSurface stall, buffer
+ count, flush cleanup, and 2MB input size
+
+Fix severe frame drops, periodic ExoPlayer flushes, and freezes during
+dynamic surface switches (e.g. Telegram/NagramX calling
+MediaCodec.setOutputSurface()):
+
+1. VideoFramePool / V4L2Decoder: stop VideoFramePool::shouldDropBuffer()
+   from permanently blacklisting new AHardwareBuffer IDs once
+   mMaxBufferCount IDs from an old surface were seen, and allow
+   V4L2Decoder::onVideoFrameReady() to rebind any free V4L2 CAPTURE slot
+   and evict its stale blockId mapping on surface switch.
+2. DecodeInterface / V4L2DecodeComponent: raise H.264/HEVC outputDelay
+   to 22 (giving maxDequeueCount = 26 on Android 15+ where
+   mRenderingDepth = 0) while keeping V4L2DecodeComponent's minimum
+   buffer floor at outputDelay (22), so qcom-venus's 18+4=22 capture
+   buffers fit inside BufferQueue with 4 slots of headroom.
+3. V4L2Decoder / DecodeComponent: abort queued mDecodeRequests in
+   V4L2Decoder::flush(), clear mOutputBitstreamIds on abandoned works,
+   and fix the bitwise '&' typo (should be '|') on FLAG_DROP_FRAME in
+   DecodeComponent::onDecodeDone().
+4. DecodeInterface: restore kInputBufferSizeFor1080p to 2MB (8MB for 4K)
+   now that explicit (0, 0) is passed to S_FMT, cutting full-buffer
+   DMA_BUF_IOCTL_SYNC cache-flush latency by ~4x (min decode latency
+   9.5ms -> 2.1ms) and saving ~224MB RAM per decoder instance.
+
+Change-Id: I787efe8d839e095f133ddc222c44a5096427eabe
+---
+ components/DecodeComponent.cpp |  5 ++++-
+ components/DecodeInterface.cpp | 19 ++++++++++++-------
+ components/VideoFramePool.cpp  | 18 +++++++-----------
+ v4l2/V4L2DecodeComponent.cpp   | 18 ++++--------------
+ v4l2/V4L2Decoder.cpp           | 32 ++++++++++++++++++++++++++++----
+ 5 files changed, 55 insertions(+), 37 deletions(-)
+
+diff --git a/components/DecodeComponent.cpp b/components/DecodeComponent.cpp
+index 00880d7..765d320 100644
+--- a/components/DecodeComponent.cpp
++++ b/components/DecodeComponent.cpp
+@@ -486,7 +486,7 @@ void DecodeComponent::onDecodeDone(int32_t bitstreamId, VideoDecoder::DecodeStat
+     case VideoDecoder::DecodeStatus::kAborted:
+         work->input.buffers.front().reset();
+         work->worklets.front()->output.flags = static_cast<C2FrameData::flags_t>(
+-                work->worklets.front()->output.flags & C2FrameData::FLAG_DROP_FRAME);
++                work->worklets.front()->output.flags | C2FrameData::FLAG_DROP_FRAME);
+         mOutputBitstreamIds.push(bitstreamId);
+ 
+         pumpReportWork();
+@@ -721,6 +721,9 @@ void DecodeComponent::reportAbandonedWorks() {
+         abandonedWorks.emplace_back(std::move(kv.second));
+     }
+     mWorksAtDecoder.clear();
++    while (!mOutputBitstreamIds.empty()) {
++        mOutputBitstreamIds.pop();
++    }
+ 
+     for (auto& work : abandonedWorks) {
+         // TODO: correlate the definition of flushed work result to framework.
+diff --git a/components/DecodeInterface.cpp b/components/DecodeInterface.cpp
+index db560db..6e58387 100644
+--- a/components/DecodeInterface.cpp
++++ b/components/DecodeInterface.cpp
+@@ -26,7 +26,10 @@ constexpr size_t k4KArea = 3840 * 2160;
+ // when using higher bitrates, like 1Mb/s on slower devices. Also, this brings up compability
+ // with the Chrome browser as it is using 2MB buffer size for a 1080p stream, ref:
+ // https://source.chromium.org/chromium/chromium/src/+/main:media/gpu/gpu_video_encode_accelerator_helpers.cc;l=25
+-constexpr size_t kInputBufferSizeFor1080p = 16 * 1024 * 1024;  // 16MB
++// Note: Passing explicit (0, 0) to S_FMT avoids driver worst-case clamping, and keeping
++// 2MB (8MB for 4K) avoids huge full-buffer DMA_BUF_IOCTL_SYNC cache flushes on non-coherent
++// devices like qcom-venus.
++constexpr size_t kInputBufferSizeFor1080p = 2 * 1024 * 1024;  // 2MB
+ // Input bitstream buffer size for up to 4k streams.
+ constexpr size_t kInputBufferSizeFor4K = 4 * kInputBufferSizeFor1080p;
+ 
+@@ -452,13 +455,15 @@ c2_status_t DecodeInterface::queryColorAspects(
+ uint32_t DecodeInterface::getOutputDelay(VideoCodec codec) {
+     switch (codec) {
+     case VideoCodec::H264:
+-        // Due to frame reordering an H264 decoder might need multiple additional input frames to be
+-        // queued before being able to output the associated decoded buffers. We need to tell the
+-        // codec2 framework that it should not stop queuing new work items until the maximum number
+-        // of frame reordering is reached, to avoid stalling the decoder.
+-        return 16;
++        // Due to frame reordering and driver capture DPB minimums (e.g. qcom-venus
++        // reports V4L2_CID_MIN_BUFFERS_FOR_CAPTURE up to 18, requiring 18 + 4 = 22
++        // output buffers) plus Android 15+ removing mRenderingDepth from
++        // CCodecBufferChannel (maxDequeueBuffers = outputDelay + 4), advertise 22
++        // so BufferQueue commits maxDequeueCount = 26 (> 22) without starving
++        // VideoFramePool.
++        return 22;
+     case VideoCodec::HEVC:
+-        return 16;
++        return 22;
+     case VideoCodec::VP8:
+         // The decoder might held a few frames as a reference for decoding. Since Android T
+         // the Codec2 is more prone to timeout the component if one is not producing frames. This
+diff --git a/components/VideoFramePool.cpp b/components/VideoFramePool.cpp
+index ae5cd34..f3b8de2 100644
+--- a/components/VideoFramePool.cpp
++++ b/components/VideoFramePool.cpp
+@@ -163,16 +163,13 @@ void VideoFramePool::destroyTask() {
+     mFetchWeakThisFactory.InvalidateWeakPtrs();
+ }
+ 
+-bool VideoFramePool::shouldDropBuffer(uint32_t bufferId) {
+-    if (mBuffers.size() < mMaxBufferCount) {
+-        return false;
+-    }
+-
+-    if (mBuffers.find(bufferId) != mBuffers.end()) {
+-        return false;
+-    }
+-
+-    return true;
++bool VideoFramePool::shouldDropBuffer(uint32_t /*bufferId*/) {
++    // Do not permanently reject new buffer IDs once mMaxBufferCount distinct
++    // IDs have been seen: dynamic MediaCodec.setOutputSurface() switches (used
++    // by ExoPlayer/Telegram) allocate fresh AHardwareBuffers with new IDs from
++    // the new surface. Dropping them deadlocks VideoFramePool forever while
++    // V4L2Decoder can cleanly rebind free V4L2 slots to the new blocks.
++    return false;
+ }
+ 
+ bool VideoFramePool::getVideoFrame(GetVideoFrameCB cb) {
+@@ -290,7 +287,6 @@ void VideoFramePool::getVideoFrameTask() {
+         // Only pass the frame + id pair if both have successfully been obtained.
+         // Otherwise exit the loop so a nullopt is passed to the client.
+         frameWithBlockId = std::make_pair(std::move(frame), *bufferId);
+-        mBuffers.insert(*bufferId);
+     } else {
+         ALOGE("%s(): Failed to generate VideoFrame or get the buffer id.", __func__);
+     }
+diff --git a/v4l2/V4L2DecodeComponent.cpp b/v4l2/V4L2DecodeComponent.cpp
+index 284b094..e8bafb5 100644
+--- a/v4l2/V4L2DecodeComponent.cpp
++++ b/v4l2/V4L2DecodeComponent.cpp
+@@ -23,20 +23,10 @@ namespace {
+ // This function returns the minimum number of output buffers to prevent the buffers from being
+ // exhausted before CCBC pauses sending input buffers.
+ size_t getMinNumOutputBuffers(VideoCodec codec) {
+-    // The constant values copied from CCodecBufferChannel.cpp.
+-    // (b/184020290): Check the value still sync when seeing error message from CCodec:
+-    // "previous call to queue exceeded timeout".
+-    constexpr size_t kSmoothnessFactor = 4;
+-    constexpr size_t kRenderingDepth = 3;
+-    // Extra number of needed output buffers for V4L2Decoder.
+-    constexpr size_t kExtraNumOutputBuffersForDecoder = 2;
+-
+-    // The total needed number of output buffers at pipeline are:
+-    // - MediaCodec output slots: output delay + kSmoothnessFactor
+-    // - Surface: kRenderingDepth
+-    // - Component: kExtraNumOutputBuffersForDecoder
+-    return DecodeInterface::getOutputDelay(codec) + kSmoothnessFactor + kRenderingDepth +
+-           kExtraNumOutputBuffersForDecoder;
++    // Keep the component's V4L2 output buffer floor at outputDelay (leaving
++    // CCodecBufferChannel's kSmoothnessFactor = 4 slots as headroom in
++    // BufferQueue for SurfaceFlinger / client-held frames).
++    return DecodeInterface::getOutputDelay(codec);
+ }
+ }  // namespace
+ 
+diff --git a/v4l2/V4L2Decoder.cpp b/v4l2/V4L2Decoder.cpp
+index 58a7194..4730ccf 100644
+--- a/v4l2/V4L2Decoder.cpp
++++ b/v4l2/V4L2Decoder.cpp
+@@ -577,6 +577,16 @@ void V4L2Decoder::flush() {
+         return;
+     }
+ 
++    // Abort all unqueued decode/drain requests so stale pre-flush frames are not
++    // submitted to V4L2 after the flush completes.
++    while (!mDecodeRequests.empty()) {
++        auto request = std::move(mDecodeRequests.front());
++        mDecodeRequests.pop();
++        if (request.decodeCb) {
++            std::move(request.decodeCb).Run(VideoDecoder::DecodeStatus::kAborted);
++        }
++    }
++
+     // Call all pending callbacks.
+     for (auto& item : mPendingDecodeCbs) {
+         std::move(item.second).Run(VideoDecoder::DecodeStatus::kAborted);
+@@ -917,9 +927,23 @@ void V4L2Decoder::onVideoFrameReady(
+         outputBuffer = mOutputQueue->getFreeBuffer(v4l2BufferId);
+         ALOG_ASSERT(v4l2BufferId == outputBuffer->bufferId());
+     } else {
+-        // If this happens, this is a bug in VideoFramePool. It should never
+-        // provide more blocks than we have V4L2 buffers.
+-        ALOGE("Got more different blocks than we have V4L2 buffers for.");
++        // Dynamic output surface switches (e.g. MediaCodec.setOutputSurface)
++        // produce graphic blocks with new buffer IDs after old surface blocks
++        // are discarded. Rebind any free V4L2 output slot and evict its stale
++        // mapping so videobuf2 swaps to the new DMABUF cleanly.
++        outputBuffer = mOutputQueue->getFreeBuffer();
++        if (outputBuffer) {
++            const size_t v4l2BufferId = outputBuffer->bufferId();
++            for (auto it = mBlockIdToV4L2Id.begin(); it != mBlockIdToV4L2Id.end(); ++it) {
++                if (it->second == v4l2BufferId) {
++                    mBlockIdToV4L2Id.erase(it);
++                    break;
++                }
++            }
++            mBlockIdToV4L2Id.emplace(blockId, v4l2BufferId);
++        } else {
++            ALOGE("Got more different blocks than we have free V4L2 buffers for.");
++        }
+     }
+ 
+     if (!outputBuffer) {
+@@ -958,7 +982,7 @@ std::optional<size_t> V4L2Decoder::getNumOutputBuffers() {
+         ALOGE("ioctl() failed: VIDIOC_G_CTRL");
+         return std::nullopt;
+     }
+-    ALOGV("%s() V4L2_CID_MIN_BUFFERS_FOR_CAPTURE returns %u", __func__, ctrl.value);
++    ALOGI("%s() V4L2_CID_MIN_BUFFERS_FOR_CAPTURE returns %u", __func__, ctrl.value);
+ 
+     return ctrl.value + kNumExtraOutputBuffers;
+ }
+-- 
+2.56.1.windows.2
+

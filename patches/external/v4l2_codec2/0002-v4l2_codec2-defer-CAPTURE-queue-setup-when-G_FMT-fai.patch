@@ -1,0 +1,89 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: zenzer0s <praveenzalaki200@gmail.com>
+Date: Fri, 27 Nov 2026 08:50:26 +0000
+Subject: [PATCH] v4l2_codec2: defer CAPTURE queue setup when G_FMT fails
+ before DRC
+
+Strict V4L2 stateful decoder drivers such as qcom-venus reject
+VIDIOC_G_FMT on CAPTURE_MPLANE after OUTPUT STREAMON until the first
+V4L2_EVENT_SOURCE_CHANGE arrives.
+
+Probe CAPTURE VIDIOC_G_FMT at the start of setupInitialOutput() and
+cleanly defer CAPTURE queue setup to changeResolution() when it is
+unavailable, while keeping DRC tracking active until the output queue
+starts streaming and handling empty-stream drains.
+
+Change-Id: I5487eae84e1a960487ba2dfd1781c2746b531d6f
+---
+ v4l2/V4L2Decoder.cpp | 27 ++++++++++++++++++++++++---
+ 1 file changed, 24 insertions(+), 3 deletions(-)
+
+diff --git a/v4l2/V4L2Decoder.cpp b/v4l2/V4L2Decoder.cpp
+index 1b891ac..ff08d7f 100644
+--- a/v4l2/V4L2Decoder.cpp
++++ b/v4l2/V4L2Decoder.cpp
+@@ -173,8 +173,7 @@ bool V4L2Decoder::start(const VideoCodec& codec, const size_t inputBufferSize,
+         return false;
+     }
+     if (!setupInitialOutput()) {
+-        ALOGE("Unable to setup initial output");
+-        return false;
++        ALOGI("Deferring initial output queue setup until source change event");
+     }
+ 
+     if (!mDevice->startPolling(mTaskRunner,
+@@ -227,6 +226,18 @@ bool V4L2Decoder::setupInitialOutput() {
+     ALOGV("%s()", __func__);
+     ALOG_ASSERT(mTaskRunner->RunsTasksInCurrentSequence());
+ 
++    // Some V4L2 stateful decoder drivers (e.g. qcom-venus) strictly enforce the
++    // V4L2 spec and reject VIDIOC_G_FMT on CAPTURE after OUTPUT STREAMON until
++    // the first V4L2_EVENT_SOURCE_CHANGE arrives. Probe CAPTURE format first so
++    // we cleanly defer CAPTURE setup to changeResolution() on those drivers.
++    struct v4l2_format probeFormat;
++    memset(&probeFormat, 0, sizeof(probeFormat));
++    probeFormat.type = V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE;
++    if (mDevice->ioctl(VIDIOC_G_FMT, &probeFormat) != 0) {
++        ALOGD("CAPTURE VIDIOC_G_FMT unavailable before source change (errno=%d)", errno);
++        return false;
++    }
++
+     if (!setupMinimalOutputFormat()) {
+         ALOGE("Failed to set minimal resolution for initial output buffers");
+         return false;
+@@ -368,7 +379,7 @@ void V4L2Decoder::decode(std::unique_ptr<ConstBitstreamBuffer> buffer, DecodeCB
+     // To determine if the DRC is pending, the access to the frame data is
+     // required. It's not possible to access the frame directly for the secure
+     // playback, so this check must be skipped. b/279834186
+-    if (!mIsSecure && mInitialEosBuffer && !mPendingDRC)
++    if (!mIsSecure && (mInitialEosBuffer || !mOutputQueue->isStreaming()) && !mPendingDRC)
+         mPendingDRC = waitForDRC(buffer->dmabuf, mCodec);
+ 
+     mDecodeRequests.push(DecodeRequest(std::move(buffer), std::move(decodeCb)));
+@@ -432,6 +443,15 @@ void V4L2Decoder::pumpDecodeRequest() {
+             // This is likely to happen in the event of that the first resolution
+             // change event wasn't dequeued before the drain request.
+             if (!mOutputQueue->isStreaming()) {
++                if (!mPendingDRC) {
++                    ALOGV("Terminate drain, because output queue never started and no DRC is pending");
++                    auto request = std::move(mDecodeRequests.front());
++                    mDecodeRequests.pop();
++                    mTaskRunner->PostTask(FROM_HERE,
++                                          ::base::BindOnce(std::move(request.decodeCb),
++                                                           VideoDecoder::DecodeStatus::kOk));
++                    return;
++                }
+                 ALOGV("Wait for output queue to start streaming");
+                 return;
+             }
+@@ -745,6 +765,7 @@ bool V4L2Decoder::changeResolution() {
+     if (mInitialEosBuffer) {
+         mInitialEosBuffer = nullptr;
+     }
++    mPendingDRC = false;
+ 
+     if (!startOutputQueue(mMinNumOutputBuffers, V4L2_MEMORY_DMABUF)) {
+         ALOGE("Failed to start output queue during DRC.");
+-- 
+2.56.1.windows.2
+
