@@ -135,7 +135,7 @@ zip installs to the slot that is not active, so both slots need the stock firmwa
 4. Reboot system now. Then check:
 
    ```bash
-   adb shell uname -r        # 7.3.2
+   adb shell uname -r        # 7.3.2-El-Diablo
    adb shell getenforce      # Enforcing
    ```
 
@@ -162,7 +162,8 @@ $MAKE rmx3371_defconfig
 $MAKE DTC_FLAGS=-@ Image modules qcom/sm8250-realme-rmx3371.dtb
 ```
 
-`LOCALVERSION=` keeps a "+" out of the kernel version. Then replace the prebuilt files. The
+The kernel name (`-El-Diablo`) comes from `CONFIG_LOCALVERSION` in the defconfig; the empty
+`LOCALVERSION=` only keeps a "+" from being added after it. Then replace the prebuilt files. The
 image and the modules always go together:
 
 ```bash

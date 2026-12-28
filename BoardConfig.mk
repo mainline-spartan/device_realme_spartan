@@ -77,7 +77,7 @@ TARGET_USERIMAGES_USE_EXT4 := true
 TARGET_USERIMAGES_USE_F2FS := true
 BOARD_USERDATAIMAGE_FILE_SYSTEM_TYPE := f2fs
 
-# Kernel: prebuilt ACK android18-7.3 (Linux 7.3.2), branch spartan of
+# Kernel: prebuilt ACK android18-7.3 (7.3.2-El-Diablo), branch spartan of
 # mainline-spartan/Kernel_sm8250_ack; BUILD.md says how to build it. The q6voice and
 # MHI modules in prebuilt/modules go to /vendor/lib/modules and are loaded by
 # init.spartan.rc / init.spartan.sdx55.sh; everything else is built in.
