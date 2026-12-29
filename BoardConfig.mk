@@ -45,7 +45,8 @@ BOARD_RAMDISK_USE_LZ4 := true
 # No console=ttyMSM0 (MAINLINE_QCOM_KERNEL_PARAMS): nothing is attached to the
 # debug UART, and with loglevel=7 every kernel message waited for 115200 baud
 # (b12: 75-90 % of the UART busy from 20 to 60 s, every logging process
-# throttled). Kernel messages still reach dmesg, tty0 and pstore (ramoops).
+# throttled). No console=tty0 either: it prints the kernel log on the panel until
+# the boot animation starts. Kernel messages still reach dmesg and pstore (ramoops).
 BOARD_KERNEL_CMDLINE := \
     androidboot.hardware=spartan \
     androidboot.fstab_suffix=spartan \
@@ -57,7 +58,6 @@ BOARD_KERNEL_CMDLINE := \
     loop.max_part=7 \
     printk.devkmsg=on \
     vt.global_cursor_default=0 \
-    console=tty0 \
     clk_ignore_unused \
     pd_ignore_unused \
     loglevel=7 \
