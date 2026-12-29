@@ -36,12 +36,13 @@ change 494663 by Yumi Yukimura (review.lineageos.org, not merged in lineage-24.0
 logs the mismatch instead.
 
 The hardware video HAL, external/v4l2_codec2, needs fixes for the video codec of this SoC
-(venus): eight patches by zenzer0s (github.com/mainline-kona) and one of ours, which lets it
-find the codec behind the 14 video nodes of the camera driver.
+(venus): nine patches by zenzer0s (github.com/mainline-kona), six by bibindasb
+(github.com/AOSPA-for-realme-GT-Neo-3T) and one of ours, which lets it find the codec behind the
+14 video nodes of the camera driver.
 
-The display composer, external/drm_hwcomposer-upstream, gets one patch by Nicholas Lim, not in
-lineage-24.0 yet: without it, video and the interface on top of it cannot share the display
-planes, and the GPU has to combine them.
+The display composer, external/drm_hwcomposer-upstream, gets two patches, by Nicholas Lim and bibindasb,
+not in lineage-24.0 yet: without them, video and the interface on top of it cannot share the
+display planes, and the GPU has to combine them.
 
 Apply all of them after every sync, until the ROM carries them:
 
