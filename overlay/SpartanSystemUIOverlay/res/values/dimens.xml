@@ -10,4 +10,8 @@
     <dimen name="status_bar_padding_start">0px</dimen>
     <dimen name="status_bar_padding_end">8px</dimen>
     <dimen name="status_bar_padding_top">11px</dimen>
+
+    <!-- Lock screen texts (charging, fingerprint hints) above the fingerprint icon, whose upper
+         edge is 302 pixels above the bottom. With the default of 32dp they are behind the icon. -->
+    <dimen name="keyguard_indication_margin_bottom">350px</dimen>
 </resources>
