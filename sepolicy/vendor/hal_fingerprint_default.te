@@ -16,3 +16,10 @@ allow hal_fingerprint_default self:netlink_socket create_socket_perms_no_ioctl;
 allow hal_fingerprint_default vendor_sysfs_fingerprint:file rw_file_perms;
 allow hal_fingerprint_default vendor_sysfs_panel_hbm:file rw_file_perms;
 allow hal_fingerprint_default vendor_sysfs_touch_gesture:file rw_file_perms;
+
+# Properties of anc.hal.so
+vendor_internal_prop(vendor_rmx_fingerprint_prop)
+set_prop(hal_fingerprint_default, vendor_rmx_fingerprint_prop)
+
+# Factory calibration of the sensor on persist (mounted read-only)
+r_dir_file(hal_fingerprint_default, mnt_vendor_file)

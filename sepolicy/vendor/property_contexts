@@ -3,3 +3,6 @@ vendor.rmx.ims.state u:object_r:vendor_rmx_ims_state_prop:s0 exact string
 vendor.rmx.ims.stop u:object_r:vendor_rmx_ims_state_prop:s0 exact bool
 vendor.rmx.vowifi.hold u:object_r:vendor_rmx_ims_state_prop:s0 exact string
 vendor.wlan. u:object_r:vendor_wlan_prop:s0
+vendor.fingerprint. u:object_r:vendor_rmx_fingerprint_prop:s0
+persist.vendor.fingerprint. u:object_r:vendor_rmx_fingerprint_prop:s0
+persist.vendor.fp. u:object_r:vendor_rmx_fingerprint_prop:s0
