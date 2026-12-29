@@ -55,3 +55,24 @@ on property:sys.boot_completed=1
     write /dev/cpuset/background/cpus 0-1
     write /dev/cpuset/system-background/cpus 0-3
     write /dev/cpuset/restricted/cpus 0-3
+    # Memory statistics every 10 s instead of every second, on every core
+    write /proc/sys/vm/stat_interval 10
+    # Swap on zram: no read-ahead (random 4 KB faults), and prefer it to dropping file pages
+    write /proc/sys/vm/page-cluster 0
+    write /proc/sys/vm/swappiness 100
+    # Restart when a core hangs, so that the log of the crash (ramoops) shows it
+    write /proc/sys/kernel/hardlockup_panic 1
+    write /proc/sys/kernel/softlockup_panic 1
+    # Charge and temperature of the battery every minute instead of every 6 minutes
+    write /sys/module/bq27xxx_battery/parameters/poll_interval 60
+    # Try smaller packets by itself where the network hides its packet size limit
+    write /proc/sys/net/ipv4/tcp_mtu_probing 1
+    # The hardware watchdog guards the running phone from here on
+    start spartan-watchdogd
+
+# Feeds the hardware watchdog every 10 s; after 30 s without food the phone restarts, also when
+# all cores are stuck. The kernel driver stops it during sleep.
+service spartan-watchdogd /system/bin/watchdogd 10 20
+    user root
+    disabled
+    seclabel u:r:watchdogd:s0

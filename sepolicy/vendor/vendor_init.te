@@ -2,3 +2,6 @@
 allow vendor_init self:capability sys_module;
 allow vendor_init vendor_file:system module_load;
 allow vendor_init kernel:key search;
+
+# init.spartan.rc: stat_interval, swappiness, hardlockup_panic and softlockup_panic
+allow vendor_init proc:file w_file_perms;
