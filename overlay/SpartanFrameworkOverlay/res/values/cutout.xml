@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Camera hole, status bar and corners. Values from the LineageOS tree of the same phone. -->
+<resources>
+    <!-- Camera hole in the top left corner, in pixels: centre 99,68.5, radius 34. Without a suffix, x counts
+         from the middle of the screen. The lines make the bounds reach the edges of the screen. -->
+    <string translatable="false" name="config_mainBuiltInDisplayCutout">
+        M -407 68.5
+        A 34 34 0 0 1 -475 68.5
+        A 34 34 0 0 1 -407 68.5
+        Z
+        M -475,0
+        L -407,0
+        Z
+        M -540,0
+        L -540,102.5
+        Z
+    </string>
+    <!-- What apps and the status bar keep clear -->
+    <string translatable="false" name="config_mainBuiltInDisplayCutoutRectApproximation">
+        M 0,0
+        H 164
+        V 123
+        H 0
+        Z
+        @left
+    </string>
+    <bool name="config_fillMainBuiltInDisplayCutout">true</bool>
+
+    <!-- As high as the area of the camera hole -->
+    <dimen name="status_bar_height_default">28dp</dimen>
+    <dimen name="status_bar_height_portrait">123px</dimen>
+    <dimen name="status_bar_height_landscape">28dp</dimen>
+
+    <!-- 34dp in that tree, which uses a density of 450: in pixels, as ours is 480 -->
+    <dimen name="rounded_corner_radius">96px</dimen>
+</resources>

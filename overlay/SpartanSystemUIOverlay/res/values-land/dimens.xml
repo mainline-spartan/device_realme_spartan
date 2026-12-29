@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <!-- Landscape: the camera hole is not in the status bar, so there is nothing to be level with. -->
+    <dimen name="status_bar_padding_start">48px</dimen>
+    <dimen name="status_bar_padding_end">8px</dimen>
+    <dimen name="status_bar_padding_top">0px</dimen>
+</resources>
