@@ -30,3 +30,4 @@ allow vendor_start_remoteproc kernel:key search;
 allow vendor_start_remoteproc vendor_sysfs_sdx55:file rw_file_perms;
 allow vendor_start_remoteproc sysfs_net:dir r_dir_perms;
 allow vendor_start_remoteproc device:dir r_dir_perms;
+allow vendor_start_remoteproc vendor_rmx_wwan_device:chr_file getattr;

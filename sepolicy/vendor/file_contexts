@@ -1,6 +1,7 @@
 /(vendor|system/vendor)/bin/hw/android\.hardware\.mm-radio-service    u:object_r:hal_radio_default_exec:s0
 /(vendor|system/vendor)/bin/ModemManager                            u:object_r:vendor_rmx_modemmanager_exec:s0
 /(vendor|system/vendor)/bin/dbus-daemon                             u:object_r:vendor_rmx_dbus_exec:s0
+/dev/wwan[0-9]+[a-z]+[0-9]+                                        u:object_r:vendor_rmx_wwan_device:s0
 /data/vendor/dbus(/.*)?                                            u:object_r:vendor_rmx_dbus_data_file:s0
 /(vendor|system/vendor)/bin/spartan-mcfg-reader u:object_r:vendor_rmx_mcfg_exec:s0
 /(vendor|system/vendor)/bin/hw/android\.hardware\.camera\.provider-service\.spartan u:object_r:hal_camera_default_exec:s0

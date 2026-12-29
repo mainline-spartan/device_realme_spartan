@@ -46,4 +46,13 @@ allow vendor_rmx_modemmanager self:capability { net_admin net_raw };
 allow vendor_rmx_modemmanager self:netlink_route_socket { create_socket_perms_no_ioctl nlmsg_read nlmsg_write };
 allow vendor_rmx_modemmanager self:netlink_kobject_uevent_socket create_socket_perms_no_ioctl;
 allow vendor_rmx_modemmanager sysfs:dir r_dir_perms;
+allowxperm vendor_rmx_modemmanager self:netlink_route_socket nlmsg priv_route_socket_nlmsgs;
 r_dir_file(vendor_rmx_modemmanager, sysfs_net)
+
+# MBIM, QMI and QCDM ports of the SDX55M, and the PCI IDs of their parent device
+allow vendor_rmx_modemmanager vendor_rmx_wwan_device:chr_file rw_file_perms;
+allow vendor_rmx_modemmanager { sysfs vendor_sysfs_sdx55 }:file r_file_perms;
+
+# dbus-daemon looks up the command line of its clients, only for its log
+dontaudit vendor_rmx_dbus { hal_radio_default vendor_rmx_modemmanager vendor_rmx_imsdcm }:dir search;
+dontaudit vendor_rmx_dbus self:capability sys_ptrace;

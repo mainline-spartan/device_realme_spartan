@@ -1,2 +1,3 @@
 type vendor_rmx_fingerprint_device, dev_type;
 type vendor_rmx_sdx55_block_device, dev_type;
+type vendor_rmx_wwan_device, dev_type;
