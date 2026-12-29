@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <!-- Our sensor service has no motion detection. Android would wait for it for ever and never reach
+         its deep standby. -->
+    <bool name="config_autoPowerModeUseMotionSensor">false</bool>
+</resources>

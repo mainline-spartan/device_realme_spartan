@@ -269,6 +269,10 @@ PRODUCT_PACKAGES += \
     android.hardware.power-service.spartan \
     SpartanFrameworkOverlay
 
+# Battery statistics and standby
+PRODUCT_PACKAGES += \
+    SpartanPowerOverlay
+
 # Screen-off fingerprint unlock: doze UDFPS sensor (sensors/udfps) fed by the
 # touchscreen; SystemUI's doze service shows the fingerprint icon only.
 PRODUCT_PACKAGES += \
