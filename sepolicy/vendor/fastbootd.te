@@ -1,0 +1,7 @@
+# The common policy covers boot, recovery and super; these are for "fastboot flash dtbo / vbmeta"
+recovery_only(`
+    allow fastbootd {
+        bootloader_block_device
+        dtbo_block_device
+    }:blk_file rw_file_perms;
+')

@@ -1,0 +1,2 @@
+# The common policy only lets the light HAL read the backlight; it also sets the brightness
+allow hal_light_default vendor_sysfs_backlight:file rw_file_perms;

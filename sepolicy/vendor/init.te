@@ -1,0 +1,4 @@
+# init.recovery.spartan.rc turns the backlight on
+recovery_only(`
+    allow init vendor_sysfs_backlight:file w_file_perms;
+')

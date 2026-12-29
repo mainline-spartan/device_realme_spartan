@@ -1,0 +1,2 @@
+# dtbo is an A/B partition, and the common policy only covers boot, recovery and the bootloader
+allow update_engine_common dtbo_block_device:blk_file rw_file_perms;

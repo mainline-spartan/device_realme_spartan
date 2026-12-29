@@ -1,0 +1,2 @@
+# The HAL skips a partition that it cannot stat, so a slot switch would leave out modem_[ab]
+allow hal_bootctl_default modem_block_device:blk_file getattr;

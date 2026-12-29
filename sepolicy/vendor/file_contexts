@@ -31,3 +31,45 @@
 /dev/block/by-name/mdm1m9kefs2              u:object_r:vendor_rmx_sdx55_block_device:s0
 /dev/block/by-name/mdm1oemnvbktmp           u:object_r:vendor_rmx_sdx55_block_device:s0
 /dev/block/by-name/mdmddr                   u:object_r:vendor_rmx_sdx55_block_device:s0
+
+# Partitions. ueventd labels a node by the best match among its by-name links;
+# modem_[ab] are labelled in qcom-common, whatever is not listed anywhere stays sd_device.
+/dev/block/by-name/boot_[ab]                u:object_r:boot_block_device:s0
+/dev/block/by-name/dtbo_[ab]                u:object_r:dtbo_block_device:s0
+/dev/block/by-name/metadata                 u:object_r:metadata_block_device:s0
+/dev/block/by-name/misc                     u:object_r:misc_block_device:s0
+/dev/block/by-name/recovery_[ab]            u:object_r:recovery_block_device:s0
+/dev/block/by-name/super                    u:object_r:super_block_device:s0
+/dev/block/by-name/userdata                 u:object_r:userdata_block_device:s0
+
+# Firmware and vbmeta: the boot control HAL looks at them when it switches slots
+/dev/block/by-name/abl_[ab]                 u:object_r:bootloader_block_device:s0
+/dev/block/by-name/aop_[ab]                 u:object_r:bootloader_block_device:s0
+/dev/block/by-name/bluetooth_[ab]           u:object_r:bootloader_block_device:s0
+/dev/block/by-name/cmnlib_[ab]              u:object_r:bootloader_block_device:s0
+/dev/block/by-name/cmnlib64_[ab]            u:object_r:bootloader_block_device:s0
+/dev/block/by-name/devcfg_[ab]              u:object_r:bootloader_block_device:s0
+/dev/block/by-name/dsp_[ab]                 u:object_r:bootloader_block_device:s0
+/dev/block/by-name/featenabler_[ab]         u:object_r:bootloader_block_device:s0
+/dev/block/by-name/hyp_[ab]                 u:object_r:bootloader_block_device:s0
+/dev/block/by-name/imagefv_[ab]             u:object_r:bootloader_block_device:s0
+/dev/block/by-name/keymaster_[ab]           u:object_r:bootloader_block_device:s0
+/dev/block/by-name/logo_[ab]                u:object_r:bootloader_block_device:s0
+/dev/block/by-name/mdtp_[ab]                u:object_r:bootloader_block_device:s0
+/dev/block/by-name/mdtpsecapp_[ab]          u:object_r:bootloader_block_device:s0
+/dev/block/by-name/multiimgoem_[ab]         u:object_r:bootloader_block_device:s0
+/dev/block/by-name/multiimgqti_[ab]         u:object_r:bootloader_block_device:s0
+/dev/block/by-name/qupfw_[ab]               u:object_r:bootloader_block_device:s0
+/dev/block/by-name/storsec_[ab]             u:object_r:bootloader_block_device:s0
+/dev/block/by-name/tz_[ab]                  u:object_r:bootloader_block_device:s0
+/dev/block/by-name/uefisecapp_[ab]          u:object_r:bootloader_block_device:s0
+/dev/block/by-name/vbmeta_[ab]              u:object_r:bootloader_block_device:s0
+/dev/block/by-name/vbmeta_system_[ab]       u:object_r:bootloader_block_device:s0
+/dev/block/by-name/vbmeta_vendor_[ab]       u:object_r:bootloader_block_device:s0
+/dev/block/by-name/vm-linux_[ab]            u:object_r:bootloader_block_device:s0
+/dev/block/by-name/vm-system_[ab]           u:object_r:bootloader_block_device:s0
+/dev/block/by-name/xbl_[ab]                 u:object_r:bootloader_block_device:s0
+/dev/block/by-name/xbl_config_[ab]          u:object_r:bootloader_block_device:s0
+
+# Whole LUNs: the slot attributes are in their partition tables
+/dev/block/by-name/sd[a-f]                  u:object_r:bootloader_block_device:s0
