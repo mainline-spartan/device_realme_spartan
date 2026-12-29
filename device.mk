@@ -19,7 +19,9 @@ TARGET_QCOM_SOC_FAMILY := sm8250
 TARGET_VIBRATOR_HAL := mainline
 # Sensors: mainline sensors HAL, libssc backend (sensors on the SLPI, reached over QMI/QRTR)
 TARGET_SENSORS_HAL := mainline
-TARGET_SUPPORTS_SUSPEND := false
+
+# Sleep (s2idle) while the screen is off. With false, suspend_blocker holds a wakelock from boot on.
+TARGET_SUPPORTS_SUSPEND := true
 
 # Light HAL: find the panel backlight (/sys/class/backlight/ae94000.dsi.0)
 TARGET_LIGHT_HAL_SCAN_FOR_BACKLIGHT_DEVICES := true
