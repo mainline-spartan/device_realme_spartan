@@ -24,3 +24,8 @@ mmd.zram.comp_algorithm=lz4
 
 # The name of the chip for apps (the kernel driver that would tell it is a module we do not ship).
 ro.soc.model=SM8250
+
+# The panel runs at 60 and 120 Hz and the user chooses. Do not guess a rate from what is on the screen, and do not
+# slow everything down to 30 because of a video with 30 pictures per second.
+ro.surface_flinger.use_content_detection_for_refresh_rate=false
+ro.surface_flinger.enable_frame_rate_override=false
