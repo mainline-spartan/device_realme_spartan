@@ -215,7 +215,7 @@ PRODUCT_PACKAGES_DEBUG += \
     v4l2-ctl
 
 PRODUCT_COPY_FILES += \
-    $(foreach f,telephony.data telephony.messaging sensor.light sensor.proximity,frameworks/native/data/etc/android.hardware.$(f).xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.$(f).xml)
+    $(foreach f,telephony.data telephony.messaging sensor.light sensor.proximity sensor.gyroscope,frameworks/native/data/etc/android.hardware.$(f).xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.$(f).xml)
 
 # Engineering only. Allow Android to reach IRadioVoice over ModemManager.
 # No android.hardware.telephony.ims until there is an Android MmTel service.
