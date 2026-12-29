@@ -23,6 +23,11 @@ genfscon sysfs /module/mhi_pci_generic/parameters/recovery_mode u:object_r:vendo
 genfscon sysfs /devices/platform/soc@0/8c0000.geniqup/888000.i2c/i2c-16/16-0055/power_supply u:object_r:sysfs_batteryinfo:s0
 genfscon sysfs /devices/platform/soc@0/c440000.spmi/spmi-0/0-02/c440000.spmi:pmic@2:typec@1500/power_supply u:object_r:sysfs_batteryinfo:s0
 
+# GPU and display controller. Mesa looks the DRM devices up in sysfs, without
+# access to them EGL does not start. The backlight below keeps its own label.
+genfscon sysfs /devices/platform/soc@0/3d00000.gpu u:object_r:sysfs_gpu:s0
+genfscon sysfs /devices/platform/soc@0/ae00000.display-subsystem u:object_r:sysfs_gpu:s0
+
 # Panel backlight
 genfscon sysfs /devices/platform/soc@0/ae00000.display-subsystem/ae94000.dsi/ae94000.dsi.0/backlight u:object_r:vendor_sysfs_backlight:s0
 
