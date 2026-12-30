@@ -1,0 +1,42 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: bibindasb <bibindasappu1@gmail.com>
+Date: Tue, 29 Dec 2026 19:41:13 +0000
+Subject: [PATCH] V4L2Encoder: Use the real size of the input buffers
+
+The driver rounds the size of a picture up to a page and refuses buffers
+that say they are smaller. Pictures of 1080x2400 take 1012.5 pages, so
+recording the screen at its full size failed with the first frame.
+
+[provasish: Adapted to our patches. Pictures of 640x480, the size that the
+ camera app records, take 112.5 pages and failed as well.]
+---
+ v4l2/V4L2Encoder.cpp | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/v4l2/V4L2Encoder.cpp b/v4l2/V4L2Encoder.cpp
+index 9b15a5e..67eb185 100644
+--- a/v4l2/V4L2Encoder.cpp
++++ b/v4l2/V4L2Encoder.cpp
+@@ -12,6 +12,7 @@
+ #include <linux/dma-buf.h>
+ #include <stdint.h>
+ #include <sys/ioctl.h>
++#include <unistd.h>
+ #include <optional>
+ #include <vector>
+ 
+@@ -848,7 +849,10 @@ bool V4L2Encoder::enqueueInputBuffer(std::unique_ptr<InputFrame> frame) {
+         buffer->setPlaneDataOffset(0, planes[0].mOffset);
+         bytesUsed += planes[0].mOffset;
+         // Workaround: filling length should not be needed. This is a bug of videobuf2 library.
+-        buffer->setPlaneSize(0, bytesUsed);
++        // The driver rounds its size up to a page and refuses a smaller one, for example with
++        // 1080x2400. The size of the buffer itself counts.
++        const off_t dmabufSize = lseek(fds[0], 0, SEEK_END);
++        buffer->setPlaneSize(0, std::max(bytesUsed, dmabufSize > 0 ? size_t(dmabufSize) : 0));
+         buffer->setPlaneBytesUsed(0, bytesUsed);
+         // We only have one memory plane so we shall submit only one FD. The others are duplicates
+         // of the first one anyway.
+-- 
+2.56.1.windows.2
+
