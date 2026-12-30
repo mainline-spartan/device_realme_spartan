@@ -155,7 +155,7 @@ Only needed after changing the kernel source. The compiler is clang-r596125 from
 android.googlesource.com/platform/prebuilts/clang/host/linux-x86.
 
 ```bash
-git clone --depth 1 -b spartan https://github.com/mainline-spartan/Kernel_sm8250_ack kernel
+git clone --depth 1 -b spartan-ksu https://github.com/mainline-spartan/Kernel_sm8250_ack kernel
 cd kernel
 export PATH=/path/to/clang-r596125/bin:$PATH
 MAKE="make -j$(nproc) O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 LOCALVERSION="
