@@ -36,7 +36,7 @@ change 494663 by Yumi Yukimura (review.lineageos.org, not merged in lineage-24.0
 logs the mismatch instead.
 
 The hardware video HAL, external/v4l2_codec2, needs fixes for the video codec of this SoC
-(venus): nine patches by zenzer0s (github.com/mainline-kona), six by bibindasb
+(venus): nine patches by zenzer0s (github.com/mainline-kona), seven by bibindasb
 (github.com/AOSPA-for-realme-GT-Neo-3T) and one of ours, which lets it find the codec behind the
 14 video nodes of the camera driver.
 
